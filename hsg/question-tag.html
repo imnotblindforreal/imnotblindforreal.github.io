@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Câu hỏi đuôi (Question Tags)</title>
+  <style>
+    :root {
+      --bg: #f0f2f5;
+      --card-bg: #ffffff;
+      --text: #1c1e21;
+      --accent: #2563eb;
+      --border-radius: 16px;
+      --code-bg: #f8fafc;
+      --warning-bg: #fef2f2;
+      --warning-border: #ef4444;
+      --success-bg: #f0fdf4;
+      --success-border: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+      line-height: 1.65;
+    }
+
+    header {
+      width: 100%;
+      max-width: 820px;
+      margin-bottom: 1.75rem;
+    }
+
+    .back-btn {
+      display: inline-block;
+      margin-bottom: 0.75rem;
+      color: #65676b;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: color 0.2s ease;
+    }
+
+    .back-btn:hover {
+      color: var(--accent);
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      margin-bottom: 0.5rem;
+    }
+
+    .lead-text {
+      color: #475569;
+      font-size: 1rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .section-card {
+      background: var(--card-bg);
+      border-radius: var(--border-radius);
+      padding: 1.75rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    h2 {
+      font-size: 1.35rem;
+      color: var(--accent);
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid #f0f2f5;
+    }
+
+    h3 {
+      font-size: 1.12rem;
+      margin: 1.25rem 0 0.5rem 0;
+      color: #1e293b;
+    }
+
+    p {
+      color: #334155;
+      margin-bottom: 0.75rem;
+    }
+
+    ul, ol {
+      margin-left: 1.25rem;
+      margin-bottom: 0.75rem;
+      color: #334155;
+    }
+
+    li {
+      margin-bottom: 0.65rem;
+    }
+
+    .example-box {
+      background-color: var(--code-bg);
+      border-left: 4px solid var(--accent);
+      padding: 0.85rem 1.1rem;
+      border-radius: 6px;
+      margin: 0.65rem 0;
+      font-size: 0.95rem;
+    }
+
+    .example-box p {
+      margin-bottom: 0.35rem;
+      color: #1e293b;
+    }
+
+    .example-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    .highlight {
+      font-weight: 600;
+      color: #1d4ed8;
+    }
+
+    .note-box {
+      background-color: var(--warning-bg);
+      border-left: 4px solid var(--warning-border);
+      padding: 0.85rem 1.1rem;
+      border-radius: 6px;
+      margin: 0.85rem 0 0 0;
+      color: #991b1b;
+      font-size: 0.95rem;
+    }
+
+    /* Table Styles */
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 0.5rem;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+      text-align: left;
+    }
+
+    thead {
+      background-color: #f1f5f9;
+      color: #1e293b;
+    }
+
+    th, td {
+      padding: 0.8rem 0.9rem;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+
+    th {
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background-color: #f8fafc;
+    }
+
+    /* Exercise Styles */
+    .exercise-item {
+      margin-bottom: 1.25rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+
+    .exercise-item:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .toggle-btn {
+      background-color: #e2e8f0;
+      color: #334155;
+      border: none;
+      padding: 0.4rem 0.85rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 0.5rem;
+      transition: all 0.2s ease;
+    }
+
+    .toggle-btn:hover {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .answer-box {
+      display: none;
+      background-color: var(--success-bg);
+      border-left: 4px solid var(--success-border);
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      margin-top: 0.5rem;
+      font-size: 0.95rem;
+      color: #14532d;
+    }
+
+    .answer-box.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="index.html" class="back-btn">&larr; Quay lại Danh mục Ôn HSG</a>
+    <h1>Câu hỏi đuôi (Question Tags)</h1>
+    <p class="lead-text"><strong>Question tag (Câu hỏi đuôi)</strong> là một câu hỏi ngắn được đặt ở cuối một câu trần thuật, ngăn cách bởi dấu phẩy, dùng để xác nhận thông tin hoặc tìm kiếm sự đồng tình từ người nghe.</p>
+  </header>
+
+  <main class="container">
+
+    <!-- 1. QUY TẮC CHUNG -->
+    <section class="section-card">
+      <h2>1. Quy tắc chung (Nguyên tắc đối lập)</h2>
+      <p>Phần đuôi luôn trái ngược về mặt khẳng định / phủ định so với mệnh đề chính:</p>
+
+      <ul>
+        <li>
+          <strong>Mệnh đề chính khẳng định (+), câu hỏi đuôi phủ định (-):</strong>
+          <div class="example-box">
+            <p>Ví dụ: She is a doctor, <strong>isn't she?</strong> (Cô ấy là bác sĩ phải không?)</p>
+          </div>
+        </li>
+        <li>
+          <strong>Mệnh đề chính phủ định (-), câu hỏi đuôi khẳng định (+):</strong>
+          <div class="example-box">
+            <p>Ví dụ: You don't like coffee, <strong>do you?</strong> (Bạn không thích cà phê đúng không?)</p>
+          </div>
+        </li>
+      </ul>
+
+      <div class="note-box">
+        <strong>Lưu ý quan trọng:</strong> Phần câu hỏi đuôi luôn viết dưới dạng rút gọn (<code>n't</code>) và chủ ngữ ở phần đuôi phải là đại từ nhân xưng (<code>I, you, we, they, he, she, it, there</code>).
+      </div>
+    </section>
+
+    <!-- 2. CÔNG THỨC THEO CÁC THÌ CƠ BẢN -->
+    <section class="section-card">
+      <h2>2. Công thức theo các thì cơ bản</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Loại động từ / Thì</th>
+              <th>Mệnh đề chính</th>
+              <th>Câu hỏi đuôi</th>
+              <th>Ví dụ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>To be</strong> (am / is / are / was / were)</td>
+              <td>Khẳng định (+)</td>
+              <td><span class="highlight">isn't / aren't / wasn't / weren't + S?</span></td>
+              <td>They were late, <strong>weren't they?</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Động từ thường</strong> (Hiện tại đơn)</td>
+              <td>V(s/es)</td>
+              <td><span class="highlight">don't / doesn't + S?</span></td>
+              <td>He plays tennis, <strong>doesn't he?</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Động từ thường</strong> (Quá khứ đơn)</td>
+              <td>V2/ed</td>
+              <td><span class="highlight">didn't + S?</span></td>
+              <td>You went home early, <strong>didn't you?</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Động từ khuyết thiếu</strong> (can, will, should...)</td>
+              <td>Modal V</td>
+              <td><span class="highlight">Modal V + n't + S?</span></td>
+              <td>She can swim, <strong>can't she?</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Thì hoàn thành</strong> (have / has / had + V3/ed)</td>
+              <td>Have / Has / Had</td>
+              <td><span class="highlight">haven't / hasn't / hadn't + S?</span></td>
+              <td>We have met before, <strong>haven't we?</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. CÁC TRƯỜNG HỢP ĐẶC BIỆT THƯỜNG GẶP -->
+    <section class="section-card">
+      <h2>3. Các trường hợp đặc biệt thường gặp</h2>
+      <ol>
+        <li>
+          <strong>Chủ ngữ là "I am":</strong>
+          <div class="example-box">
+            <p>- Dạng khẳng định: Dùng <span class="highlight">aren't I</span> (không dùng <em>amn't I</em>). Ví dụ: I am right, <strong>aren't I?</strong></p>
+            <p>- Dạng phủ định: Dùng <span class="highlight">am I</span>. Ví dụ: I am not late, <strong>am I?</strong></p>
+          </div>
+        </li>
+        <li>
+          <strong>Câu mệnh lệnh:</strong>
+          <div class="example-box">
+            <p>Dùng <span class="highlight">will you</span> cho cả khẳng định và phủ định. Ví dụ: Open the door, <strong>will you?</strong> / Don't be late, <strong>will you?</strong></p>
+          </div>
+        </li>
+        <li>
+          <strong>Câu rủ rê với "Let's":</strong>
+          <div class="example-box">
+            <p>Luôn dùng <span class="highlight">shall we</span>. Ví dụ: Let's go out for dinner, <strong>shall we?</strong></p>
+          </div>
+        </li>
+        <li>
+          <strong>Chủ ngữ là đại từ bất định chỉ người (everyone, someone, anyone, no one, everybody...):</strong>
+          <div class="example-box">
+            <p>Đại từ ở phần đuôi là <span class="highlight">they</span>. Ví dụ: Everyone is here, <strong>aren't they?</strong></p>
+          </div>
+        </li>
+        <li>
+          <strong>Chủ ngữ là đại từ bất định chỉ vật (everything, something, anything, nothing):</strong>
+          <div class="example-box">
+            <p>Đại từ ở phần đuôi là <span class="highlight">it</span>. Ví dụ: Nothing is impossible, <strong>is it?</strong></p>
+          </div>
+        </li>
+        <li>
+          <strong>Câu chứa từ mang nghĩa phủ định (never, seldom, rarely, hardly, no, neither...):</strong>
+          <div class="example-box">
+            <p>Mệnh đề chính được tính là phủ định &rarr; câu hỏi đuôi phải ở dạng <span class="highlight">khẳng định</span>. Ví dụ: He never drinks alcohol, <strong>does he?</strong></p>
+          </div>
+        </li>
+        <li>
+          <strong>Cấu trúc "There + be":</strong>
+          <div class="example-box">
+            <p>Giữ nguyên <span class="highlight">there</span> làm chủ ngữ ở phần đuôi. Ví dụ: There is a book on the table, <strong>isn't there?</strong></p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- 4. BÀI TẬP LUYỆN TẬP -->
+    <section class="section-card">
+      <h2>4. Bài tập luyện tập (Exercise)</h2>
+
+      <h3>Điền phần câu hỏi đuôi thích hợp vào chỗ trống:</h3>
+      <ol>
+        <li class="exercise-item">
+          You don't put sugar in your tea, ______?
+          <br><button class="toggle-btn" onclick="toggleAnswer('qt-ans1')">Hiện đáp án</button>
+          <div id="qt-ans1" class="answer-box">
+            <strong>Đáp án: do you</strong> — Mệnh đề chính phủ định (<em>don't put</em>), thì hiện tại đơn nên phần đuôi khẳng định là <em>do you</em>.
+          </div>
+        </li>
+        <li class="exercise-item">
+          They went to the beach last weekend, ______?
+          <br><button class="toggle-btn" onclick="toggleAnswer('qt-ans2')">Hiện đáp án</button>
+          <div id="qt-ans2" class="answer-box">
+            <strong>Đáp án: didn't they</strong> — Mệnh đề chính khẳng định, động từ quá khứ đơn (<em>went</em>) nên phần đuôi phủ định là <em>didn't they</em>.
+          </div>
+        </li>
+        <li class="exercise-item">
+          I am on the list for the workshop, ______?
+          <br><button class="toggle-btn" onclick="toggleAnswer('qt-ans3')">Hiện đáp án</button>
+          <div id="qt-ans3" class="answer-box">
+            <strong>Đáp án: aren't I</strong> — Trường hợp đặc biệt với <em>I am</em> ở dạng khẳng định luôn dùng <em>aren't I</em>.
+          </div>
+        </li>
+        <li class="exercise-item">
+          Let's take a short break before the next session, ______?
+          <br><button class="toggle-btn" onclick="toggleAnswer('qt-ans4')">Hiện đáp án</button>
+          <div id="qt-ans4" class="answer-box">
+            <strong>Đáp án: shall we</strong> — Câu rủ rê bắt đầu bằng <em>Let's</em> luôn dùng <em>shall we</em>.
+          </div>
+        </li>
+        <li class="exercise-item">
+          Don't forget to lock the front door, ______?
+          <br><button class="toggle-btn" onclick="toggleAnswer('qt-ans5')">Hiện đáp án</button>
+          <div id="qt-ans5" class="answer-box">
+            <strong>Đáp án: will you</strong> — Câu mệnh lệnh (cả khẳng định và phủ định) thường dùng <em>will you</em>.
+          </div>
+        </li>
+        <li class="exercise-item">
+          Everyone in the room heard the announcement, ______?
+          <br><button class="toggle-btn" onclick="toggleAnswer('qt-ans6')">Hiện đáp án</button>
+          <div id="qt-ans6" class="answer-box">
+            <strong>Đáp án: didn't they</strong> — Đại từ bất định chỉ người (<em>everyone</em>) dùng đại từ <em>they</em> ở phần đuôi; động từ <em>heard</em> ở quá khứ đơn nên dùng <em>didn't they</em>.
+          </div>
+        </li>
+        <li class="exercise-item">
+          Nothing went wrong during the presentation, ______?
+          <br><button class="toggle-btn" onclick="toggleAnswer('qt-ans7')">Hiện đáp án</button>
+          <div id="qt-ans7" class="answer-box">
+            <strong>Đáp án: did it</strong> — <em>Nothing</em> mang nghĩa phủ định nên đuôi khẳng định, chỉ vật nên dùng <em>it</em>, động từ <em>went</em> ở quá khứ đơn nên dùng <em>did it</em>.
+          </div>
+        </li>
+        <li class="exercise-item">
+          He rarely complains about heavy workloads, ______?
+          <br><button class="toggle-btn" onclick="toggleAnswer('qt-ans8')">Hiện đáp án</button>
+          <div id="qt-ans8" class="answer-box">
+            <strong>Đáp án: does he</strong> — <em>Rarely</em> mang nghĩa phủ định nên đuôi khẳng định; chủ ngữ <em>he</em> ở hiện tại đơn dùng trợ động từ <em>does</em>.
+          </div>
+        </li>
+        <li class="exercise-item">
+          There are still a few seats left in the front row, ______?
+          <br><button class="toggle-btn" onclick="toggleAnswer('qt-ans9')">Hiện đáp án</button>
+          <div id="qt-ans9" class="answer-box">
+            <strong>Đáp án: aren't there</strong> — Cấu trúc <em>There + be</em> giữ nguyên <em>there</em> làm chủ ngữ ở phần đuôi; mệnh đề khẳng định với <em>are</em> nên dùng <em>aren't there</em>.
+          </div>
+        </li>
+        <li class="exercise-item">
+          You have finished all the practice tests by now, ______?
+          <br><button class="toggle-btn" onclick="toggleAnswer('qt-ans10')">Hiện đáp án</button>
+          <div id="qt-ans10" class="answer-box">
+            <strong>Đáp án: haven't you</strong> — Thì hiện tại hoàn thành khẳng định (<em>have finished</em>) nên phần đuôi phủ định là <em>haven't you</em>.
+          </div>
+        </li>
+      </ol>
+    </section>
+
+  </main>
+
+  <script src="../favicon.js"></script>
+  <script>
+    function toggleAnswer(id) {
+      const box = document.getElementById(id);
+      box.classList.toggle('show');
+      const btn = box.previousElementSibling;
+      if (box.classList.contains('show')) {
+        btn.textContent = 'Ẩn đáp án';
+      } else {
+        btn.textContent = 'Hiện đáp án';
+      }
+    }
+  </script>
+</body>
+</html>
