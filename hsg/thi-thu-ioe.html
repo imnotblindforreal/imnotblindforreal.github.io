@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thi thử IOE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Hide scrollbars on the timeline track while maintaining programmatic smooth scroll */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Smooth transitions for timeline nodes */
+        .timeline-node {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Custom subtle focus ring for letter/text inputs */
+        .ioe-input:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ==================== 1. START SCREEN ==================== -->
+    <div id="start-screen" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+        <div class="max-w-md w-full bg-white rounded-3xl shadow-sm border border-slate-200/80 p-8 sm:p-10">
+            <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 font-bold text-xl mb-6 tracking-tight">
+                IOE
+            </div>
+            <h1 class="text-3xl font-bold text-slate-900 tracking-tight mb-3">Thi thử IOE</h1>
+            <p class="text-slate-500 text-sm sm:text-base leading-relaxed mb-8">
+                Bài thi gồm <span id="start-total-q" class="font-semibold text-slate-700">15</span> câu hỏi trắc nghiệm, điền từ, sắp xếp câu và đọc hiểu.
+            </p>
+
+            <div class="grid grid-cols-2 gap-3 mb-8 text-left">
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+                    <div class="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1">Thời gian</div>
+                    <div class="text-lg font-bold text-slate-800">30:00</div>
+                </div>
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+                    <div class="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1">Điểm số</div>
+                    <div class="text-lg font-bold text-slate-800">10đ / câu</div>
+                </div>
+            </div>
+
+            <button id="btn-start" class="w-full py-4 px-6 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-lg rounded-2xl shadow-sm transition-all cursor-pointer">
+                Thi
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== 2. ACTIVE EXAM SCREEN ==================== -->
+    <div id="exam-screen" class="hidden flex-1 flex flex-col">
+        
+        <!-- Top Header: Timer & Submit -->
+        <header class="bg-white border-b border-slate-200/80 sticky top-0 z-20">
+            <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-sm font-semibold text-slate-700">Câu <span id="current-q-num" class="text-blue-600">1</span>/<span id="total-q-num">15</span></span>
+                </div>
+
+                <!-- Countdown Timer -->
+                <div id="timer-badge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-800 font-mono font-bold text-sm tracking-wide">
+                    <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span id="timer-display">30:00</span>
+                </div>
+
+                <button id="btn-submit-top" class="text-sm font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded-xl transition-colors cursor-pointer">
+                    Nộp bài
+                </button>
+            </div>
+
+            <!-- Centered O-O-O-O-O Timeline Bar -->
+            <div class="relative w-full bg-slate-50/70 border-t border-slate-100 py-3.5 overflow-hidden">
+                <!-- Center indicator pointer -->
+                <div class="pointer-events-none absolute inset-x-0 top-1 flex justify-center">
+                    <div class="w-1.5 h-1.5 rounded-full bg-blue-600"></div>
+                </div>
+
+                <!-- Scrollable Timeline Track -->
+                <div id="timeline-scroll" class="w-full overflow-x-auto no-scrollbar flex items-center scroll-smooth">
+                    <div id="timeline-track" class="flex items-center">
+                        <!-- Dynamically populated O-O-O nodes with 50vw side spacers -->
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Question Workspace -->
+        <main class="flex-1 flex flex-col justify-between max-w-2xl w-full mx-auto px-4 py-6 sm:py-10">
+            <div id="question-container" class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 sm:p-8">
+                <!-- Question Type Badge -->
+                <div class="mb-4">
+                    <span id="q-type-badge" class="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-600">
+                        Trắc nghiệm
+                    </span>
+                </div>
+
+                <!-- Dynamic Question Content -->
+                <div id="q-body"></div>
+            </div>
+
+            <!-- Bottom Navigation Controls -->
+            <div class="mt-6 flex items-center justify-between gap-3">
+                <button id="btn-prev" class="px-5 py-3.5 rounded-2xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-medium text-sm transition-colors disabled:opacity-40 disabled:pointer-events-none cursor-pointer">
+                    ← Trước
+                </button>
+
+                <button id="btn-next" class="flex-1 sm:flex-none sm:min-w-[180px] px-6 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-sm transition-all cursor-pointer">
+                    Tiếp theo →
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== 3. SUBMIT CONFIRMATION MODAL ==================== -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 shadow-xl border border-slate-100 text-center">
+            <h3 class="text-xl font-bold text-slate-900 mb-2">Nộp bài thi?</h3>
+            <p id="confirm-modal-text" class="text-sm text-slate-500 mb-6">
+                Bạn có chắc chắn muốn kết thúc bài thi và chấm điểm ngay bây giờ?
+            </p>
+            <div class="flex gap-3">
+                <button id="btn-cancel-submit" class="flex-1 py-3 px-4 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 cursor-pointer">
+                    Làm tiếp
+                </button>
+                <button id="btn-confirm-submit" class="flex-1 py-3 px-4 rounded-xl bg-blue-600 text-white font-semibold text-sm hover:bg-blue-700 cursor-pointer">
+                    Nộp bài
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 4. RESULT & REVIEW SCREEN ==================== -->
+    <div id="result-screen" class="hidden flex-1 max-w-2xl w-full mx-auto px-4 py-8 sm:py-12">
+        <!-- Score Card -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-8 text-center mb-8">
+            <div id="result-subtitle" class="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">
+                Hoàn thành bài thi
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mb-4">Kết quả của bạn</h2>
+
+            <div class="inline-flex items-baseline justify-center gap-1.5 my-2">
+                <span id="final-score" class="text-5xl sm:text-6xl font-extrabold text-blue-600 tracking-tight">0</span>
+                <span id="max-score" class="text-xl sm:text-2xl font-semibold text-slate-400">/ 150</span>
+            </div>
+
+            <div class="flex justify-center gap-6 mt-5 pt-5 border-t border-slate-100 text-sm">
+                <div>
+                    <span class="text-slate-400">Số câu đúng:</span>
+                    <span id="correct-count" class="font-bold text-emerald-600 ml-1">0</span>
+                </div>
+                <div>
+                    <span class="text-slate-400">Số câu sai:</span>
+                    <span id="wrong-count" class="font-bold text-rose-600 ml-1">0</span>
+                </div>
+            </div>
+
+            <button id="btn-retry" class="mt-7 inline-flex items-center justify-center px-8 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition-colors cursor-pointer">
+                Thi lại
+            </button>
+        </div>
+
+        <!-- Wrong Questions Review Section -->
+        <div id="wrong-section">
+            <h3 class="text-lg font-bold text-slate-800 mb-4 px-1">
+                Các câu làm sai hoặc chưa trả lời
+            </h3>
+            <div id="wrong-list" class="space-y-4">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const QUESTIONS=[{id:1,type:"mcq",prompt:"Our school science club ______ a solar-powered robot model for next month's competition.",options:["is building","built","was building","has built"],answer:"is building"},{id:2,type:"complete_word",prompt:"Complete the word related to school life and study habits.",hint:"A planned schedule for studying or school activities",template:"t_m_t_b_e",answer:"timetable"},{id:3,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["every","morning.","prepares","healthy","Lan","breakfast","a"],answer:"Lan prepares a healthy breakfast every morning."},{id:4,type:"reading_mcq",passage:"Last semester, Minh joined the school's green patrol. Every Wednesday afternoon, members collect plastic bottles from the playground and sort waste into recycling bins. Because of their efforts, litter around the school yard has dropped noticeably.",prompt:"What happens every Wednesday afternoon?",options:["Students collect bottles and sort waste.","Teachers inspect the recycling bins.","The school hosts a green festival.","Minh writes a report on plastic."],answer:"Students collect bottles and sort waste."},{id:5,type:"mcq",prompt:"If we ______ less single-use plastic, we will help protect marine animals.",options:["use","used","will use","are using"],answer:"use"},{id:6,type:"complete_word",prompt:"Complete the word related to health and nutrition.",hint:"Food and drink regularly consumed by a person",template:"d_e_",answer:"diet"},{id:7,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["will","we","tomorrow","Ha Long Bay","visit","if","is","sunny.","it"],answer:"We will visit Ha Long Bay tomorrow if it is sunny."},{id:8,type:"reading_mcq",passage:"During the Mid-Autumn Festival in Vietnam, families gather to eat mooncakes, drink tea, and watch children carry colorful star lanterns. In many neighborhoods, lion dance performances attract crowds of spectators into the streets.",prompt:"According to the passage, what do children carry during the festival?",options:["Colorful star lanterns","Paper masks","Wooden drums","Bamboo fans"],answer:"Colorful star lanterns"},{id:9,type:"mcq",prompt:"The new library wing ______ by local builders last summer.",options:["was completed","completed","is completed","has completed"],answer:"was completed"},{id:10,type:"complete_word",prompt:"Complete the word related to technology and communication.",hint:"A short message or notification sent electronically",template:"m_s_a_e",answer:"message"},{id:11,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["faster","train","than","is","The","the","bus."],answer:"The train is faster than the bus."},{id:12,type:"reading_mcq",passage:"Cycling to school keeps teenagers active and reduces traffic congestion near school gates. However, riders should always wear a properly fitted helmet and obey traffic signals, especially during busy morning rush hours.",prompt:"What does the passage advise cyclists to do?",options:["Wear a fitted helmet and follow traffic signals","Ride only on weekends","Avoid busy streets completely","Leave their bikes at the gate"],answer:"Wear a fitted helmet and follow traffic signals"},{id:13,type:"mcq",prompt:"Nam asked his teacher ______ he could submit the geography project on Friday.",options:["if","what","whose","whom"],answer:"if"},{id:14,type:"complete_word",prompt:"Complete the word related to environment and nature.",hint:"A large area covered chiefly with trees and undergrowth",template:"f_r_s_",answer:"forest"},{id:15,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["already","have","They","tickets","booked","the","train."],answer:"They have already booked the train tickets."},{id:16,type:"reading_mcq",passage:"Mangrove forests along coastal regions act as natural barriers against strong waves and storms. They also provide breeding grounds for fish and crabs while absorbing large amounts of carbon dioxide from the atmosphere.",prompt:"Why are mangroves important for coastal areas?",options:["They protect against storms and support marine life","They replace all sandy beaches","They prevent all rainfall inland","They stop tides from changing"],answer:"They protect against storms and support marine life"},{id:17,type:"mcq",prompt:"The water was ______ cold for us to swim in early spring.",options:["too","enough","such","so"],answer:"too"},{id:18,type:"complete_word",prompt:"Complete the word related to travel and transport.",hint:"A journey from one place to another",template:"j_u_n_y",answer:"journey"},{id:19,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["you","should","enough","sleep","get","exams.","before"],answer:"You should get enough sleep before exams."},{id:20,type:"reading_mcq",passage:"Many schools now run digital literacy workshops to help students spot fake news online. Participants learn how to check publication dates, verify sources, and compare claims across reliable news outlets before sharing posts.",prompt:"What is one skill taught in digital literacy workshops?",options:["Checking sources before sharing information","Designing mobile video games","Editing television broadcasts","Creating social media ads"],answer:"Checking sources before sharing information"},{id:21,type:"mcq",prompt:"The girl ______ won the first prize in the English speaking contest is in Grade 8.",options:["who","which","where","whose"],answer:"who"},{id:22,type:"complete_word",prompt:"Complete the word related to culture and festivals.",hint:"A long-established custom or belief passed down in a community",template:"t_a_i_i_n",answer:"tradition"},{id:23,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["tired","was","so","He","fell","asleep","immediately.","that","he"],answer:"He was so tired that he fell asleep immediately."},{id:24,type:"reading_mcq",passage:"Hoi An Ancient Town is famous for its well-preserved wooden merchant houses, narrow lanes, and glowing silk lanterns. Visitors enjoy walking through the old quarter in the evening when traffic is restricted.",prompt:"When do visitors enjoy walking through Hoi An's old quarter?",options:["In the evening when traffic is restricted","Early in the morning during market hours","Only during national holidays","On rainy afternoons"],answer:"In the evening when traffic is restricted"},{id:25,type:"mcq",prompt:"If I ______ a bird, I would fly over the mountains every morning.",options:["were","am","will be","have been"],answer:"were"},{id:26,type:"complete_word",prompt:"Complete the word related to health and lifestyle.",hint:"Physical activity done to stay fit and healthy",template:"e_e_c_s_",answer:"exercise"},{id:27,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["trees","planted","were","along","The","street.","the"],answer:"The trees were planted along the street."},{id:28,type:"reading_mcq",passage:"Drinking enough water throughout the day helps regulate body temperature and keeps concentration steady. Carrying a reusable bottle makes it easier to drink water at school instead of buying sugary soft drinks.",prompt:"How does carrying a reusable bottle help students?",options:["It makes drinking water easier than buying sugary drinks","It cools down classroom air","It replaces meals at lunchtime","It prevents headaches from reading"],answer:"It makes drinking water easier than buying sugary drinks"},{id:29,type:"mcq",prompt:"We stayed indoors ______ it was raining heavily outside.",options:["because","although","so","unless"],answer:"because"},{id:30,type:"complete_word",prompt:"Complete the word related to school life and education.",hint:"A short written piece or composition by a student",template:"e_s_y",answer:"essay"},{id:31,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["she","said","enjoyed","museum","the","that","She","visit."],answer:"She said that she enjoyed the museum visit."},{id:32,type:"reading_mcq",passage:"Coral reefs support roughly a quarter of all marine species despite covering less than one percent of the ocean floor. Rising sea temperatures can cause coral bleaching, which weakens the reef ecosystem.",prompt:"What effect can rising sea temperatures have on coral reefs?",options:["They can cause coral bleaching","They double the size of the reef","They turn coral into rocks instantly","They attract more sharks to shallow water"],answer:"They can cause coral bleaching"},{id:33,type:"mcq",prompt:"This suitcase is not light ______ for me to carry up three flights of stairs.",options:["enough","too","very","much"],answer:"enough"},{id:34,type:"complete_word",prompt:"Complete the word related to technology and communication.",hint:"A program or application used on a phone or computer",template:"a_p_i_a_i_n",answer:"application"},{id:35,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["most","is","This","interesting","book","the","class.","in","our"],answer:"This is the most interesting book in our class."},{id:36,type:"reading_mcq",passage:"Before boarding an international flight, passengers must pass through security screening and passport control. Arriving at the airport early gives travelers plenty of time to check in luggage without rushing.",prompt:"Why should travelers arrive at the airport early?",options:["To check in luggage and clear procedures without rushing","To pilot the aircraft","To skip passport control","To rebook their seats automatically"],answer:"To check in luggage and clear procedures without rushing"},{id:37,type:"mcq",prompt:"All students ______ wear their school uniform during weekday assemblies.",options:["must","might","could","needn't"],answer:"must"},{id:38,type:"complete_word",prompt:"Complete the word related to culture and festivals.",hint:"A public celebration with music, food, and special events",template:"f_s_i_a_",answer:"festival"},{id:39,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["going","are","They","to","camp","weekend.","next"],answer:"They are going to camp next weekend."},{id:40,type:"reading_mcq",passage:"Skipping breakfast often leaves students feeling sleepy and unfocused during morning lessons. A simple meal like oatmeal with fruit and boiled eggs provides steady energy until lunch.",prompt:"What can happen if students skip breakfast?",options:["They may feel sleepy and unfocused in morning classes","They sleep better during math tests","They need less water all day","They finish homework twice as fast"],answer:"They may feel sleepy and unfocused in morning classes"},{id:41,type:"mcq",prompt:"Although the weather forecast predicted rain, the outdoor sports day ______ on schedule.",options:["took place","was taking place","has taken place","takes place"],answer:"took place"},{id:42,type:"complete_word",prompt:"Complete the word related to environment and nature.",hint:"The natural home or environment of an animal or plant",template:"h_b_t_t",answer:"habitat"},{id:43,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["city","the","where","Da Nang","is","bridge","famous","the","Dragon","stands."],answer:"Da Nang is the city where the famous Dragon Bridge stands."},{id:44,type:"reading_mcq",passage:"In many school clubs, students practice public speaking, teamwork, and time management. Balancing club meetings with schoolwork teaches responsibility before entering high school.",prompt:"What does balancing club activities with schoolwork help students learn?",options:["Responsibility and time management","How to grade exam papers","How to avoid homework","Advanced rocket engineering"],answer:"Responsibility and time management"},{id:45,type:"mcq",prompt:"Our English teacher ______ us how to summarize a short story yesterday.",options:["showed","shows","is showing","will show"],answer:"showed"},{id:46,type:"complete_word",prompt:"Complete the word related to travel and transport.",hint:"A ticket or pass allowing someone to travel on a vehicle",template:"t_c_e_",answer:"ticket"},{id:47,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["as","is","My","as","bag","heavy","yours.","not"],answer:"My bag is not as heavy as yours."},{id:48,type:"reading_mcq",passage:"Public buses connect suburban neighborhoods with city centers at a lower cost than taxis. During peak hours, dedicated bus lanes help buses move more smoothly through heavy traffic.",prompt:"What helps buses move better during peak hours according to the passage?",options:["Dedicated bus lanes","Free parking lots","Shorter route maps","Smaller passenger seats"],answer:"Dedicated bus lanes"},{id:49,type:"mcq",prompt:"If you heat ice above zero degrees Celsius, it ______ into water.",options:["melts","melted","would melt","is melting"],answer:"melts"},{id:50,type:"complete_word",prompt:"Complete the word related to technology and communication.",hint:"A connection or link to an online network",template:"c_n_e_t_o_",answer:"connection"},{id:51,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["cleaned","beach","volunteers","The","Sunday.","last","the"],answer:"The volunteers cleaned the beach last Sunday."},{id:52,type:"reading_mcq",passage:"Tet Nguyen Dan is the most important traditional holiday in Vietnam. Families clean and decorate their homes, visit relatives, and wish one another health, peace, and good fortune for the new year.",prompt:"What do families do to prepare for Tet according to the passage?",options:["Clean and decorate their homes","Move to another country","Close all schools for a year","Sell all their furniture"],answer:"Clean and decorate their homes"},{id:53,type:"mcq",prompt:"Tom has practiced playing the piano ______ two years.",options:["for","since","during","at"],answer:"for"},{id:54,type:"complete_word",prompt:"Complete the word related to health and lifestyle.",hint:"A natural substance in food essential for growth and health",template:"v_t_m_n",answer:"vitamin"},{id:55,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["turn","off","lights","the","Please","room.","leaving","before","the"],answer:"Please turn off the lights before leaving the room."},{id:56,type:"reading_mcq",passage:"Solar panels convert sunlight into electricity without burning fossil fuels. Many households install them on sunny roofs to lower monthly electricity bills and reduce carbon emissions.",prompt:"Why do households install solar panels on sunny roofs?",options:["To lower electricity bills and cut carbon emissions","To block rain from falling on trees","To store drinking water underground","To increase indoor noise levels"],answer:"To lower electricity bills and cut carbon emissions"},{id:57,type:"mcq",prompt:"The museum which ______ last year attracts thousands of students every month.",options:["opened","opens","has opened","is opening"],answer:"opened"},{id:58,type:"complete_word",prompt:"Complete the word related to school life and education.",hint:"A room or building containing books for reading and study",template:"l_b_a_y",answer:"library"},{id:59,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["would","if","more","She","read","she","time.","had"],answer:"She would read more if she had time."},{id:60,type:"reading_mcq",passage:"When sending emails to teachers, students should write a clear subject line and use polite greetings. Proofreading the message before clicking send prevents spelling mistakes and misunderstandings.",prompt:"What does proofreading an email before sending help prevent?",options:["Spelling mistakes and misunderstandings","Slow internet connections","Battery drain on phones","Lost school ID cards"],answer:"Spelling mistakes and misunderstandings"},{id:61,type:"mcq",prompt:"This box is ______ heavy that I cannot lift it by myself.",options:["so","such","too","enough"],answer:"so"},{id:62,type:"complete_word",prompt:"Complete the word related to culture and festivals.",hint:"A special outfit worn on traditional or ceremonial occasions",template:"c_s_u_e",answer:"costume"},{id:63,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["written","report","has","The","been","today.","already"],answer:"The report has already been written today."},{id:64,type:"reading_mcq",passage:"Mountain trails in Sapa offer terraced rice fields and views of mist-covered valleys. Travelers are advised to wear sturdy walking shoes and pack a light jacket because temperatures can drop quickly.",prompt:"Why should travelers pack a light jacket in Sapa?",options:["Temperatures can drop quickly","Rain falls every hour in summer","Boats require warm coats","Museums have cold air conditioning"],answer:"Temperatures can drop quickly"},{id:65,type:"mcq",prompt:"You ______ touch exposed electrical wires with wet hands.",options:["must not","can","may","have to"],answer:"must not"},{id:66,type:"complete_word",prompt:"Complete the word related to environment and nature.",hint:"Harmful substances introduced into the environment",template:"p_l_u_i_n",answer:"pollution"},{id:67,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["asked","was","me","He","where","lived.","I"],answer:"He asked me where I lived."},{id:68,type:"reading_mcq",passage:"Regular stretching and short breaks from screens relieve neck and eye strain during study sessions. Many students follow the twenty-twenty-twenty rule by looking at something twenty feet away every twenty minutes.",prompt:"What is the twenty-twenty-twenty rule described in the passage?",options:["Looking at an object twenty feet away every twenty minutes","Studying twenty hours without rest","Drinking twenty glasses of water daily","Walking twenty miles each week"],answer:"Looking at an object twenty feet away every twenty minutes"},{id:69,type:"mcq",prompt:"We have lived in this neighborhood ______ 2018.",options:["since","for","ago","from"],answer:"since"},{id:70,type:"complete_word",prompt:"Complete the word related to travel and transport.",hint:"A place where trains stop for passengers to get on and off",template:"s_a_i_n",answer:"station"},{id:71,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["tallest","the","is","building","That","street.","our","in"],answer:"That is the tallest building in our street."},{id:72,type:"reading_mcq",passage:"During the school science fair, eighth-grade groups demonstrated water filtration models using sand, gravel, and activated charcoal. Visitors tested how clearly dirty pond water flowed through each layer.",prompt:"What materials did the eighth-grade groups use in their models?",options:["Sand, gravel, and activated charcoal","Clay, salt, and copper wire","Paper, glue, and aluminum foil","Cotton, vinegar, and ice"],answer:"Sand, gravel, and activated charcoal"},{id:73,type:"mcq",prompt:"If she ______ harder, she will pass the entrance exam easily.",options:["studies","studied","will study","is studying"],answer:"studies"},{id:74,type:"complete_word",prompt:"Complete the word related to technology and communication.",hint:"A set of connected computers or devices sharing information",template:"n_t_o_k",answer:"network"},{id:75,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["going","is","to","rain","It","soon.","afternoon","this"],answer:"It is going to rain this afternoon soon."},{id:76,type:"reading_mcq",passage:"Lantern festivals in many Asian cultures feature paper or bamboo lanterns released or hung during evening celebrations. Artisans spend weeks shaping frames and painting traditional patterns before the event begins.",prompt:"How long do artisans sometimes spend preparing lanterns?",options:["Weeks","Seconds","Years","Months after the festival"],answer:"Weeks"},{id:77,type:"mcq",prompt:"The cake ______ by my grandmother tastes delicious.",options:["baked","baking","bakes","bake"],answer:"baked"},{id:78,type:"complete_word",prompt:"Complete the word related to health and lifestyle.",hint:"A condition of good physical and mental well-being",template:"h_a_t_",answer:"health"},{id:79,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["not","do","forget","homework.","your","to","review"],answer:"Do not forget to review your homework."},{id:80,type:"reading_mcq",passage:"National parks protect wild animals and native plants from illegal hunting and deforestation. Rangers patrol protected zones and educate local communities about sustainable ways to earn a living.",prompt:"What do rangers do in national parks?",options:["Patrol protected zones and educate local communities","Build factories inside forests","Sell wild animals to zoos","Cut down old trees for firewood"],answer:"Patrol protected zones and educate local communities"},{id:81,type:"mcq",prompt:"The teacher told the students ______ talking while she was explaining the map.",options:["to stop","stop","stopping","stopped"],answer:"to stop"},{id:82,type:"complete_word",prompt:"Complete the word related to school life and education.",hint:"A person who teaches students in a school",template:"t_a_h_r",answer:"teacher"},{id:83,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["arrived","train","The","time.","on"],answer:"The train arrived on time."},{id:84,type:"reading_mcq",passage:"Smartphones are useful for setting reminders, looking up vocabulary, and calling family members. However, using them late at night can interfere with deep sleep and leave students tired the next morning.",prompt:"What is one drawback of using smartphones late at night?",options:["It can interfere with deep sleep","It erases all saved contacts","It stops alarms from ringing","It lowers phone screen brightness permanently"],answer:"It can interfere with deep sleep"},{id:85,type:"mcq",prompt:"He runs ______ than anyone else on the school track team.",options:["more quickly","most quickly","as quickly","quick"],answer:"more quickly"},{id:86,type:"complete_word",prompt:"Complete the word related to culture and festivals.",hint:"Music, dance, and storytelling shared by a group of people",template:"h_r_t_g_",answer:"heritage"},{id:87,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["we","would","If","cycle,","air","be","cleaner.","would","the"],answer:"If we would cycle, the air would be cleaner."},{id:88,type:"reading_mcq",passage:"Ferry boats cross rivers and bays where building a bridge is difficult or expensive. Passengers can sit on the upper deck to enjoy the breeze and watch passing ships.",prompt:"Where can ferry passengers sit to enjoy the breeze?",options:["On the upper deck","Inside the engine room","Below the waterline","On the ticket counter"],answer:"On the upper deck"},{id:89,type:"mcq",prompt:"The classroom ______ every afternoon by the duty group.",options:["is swept","sweeps","was sweeping","has swept"],answer:"is swept"},{id:90,type:"complete_word",prompt:"Complete the word related to environment and nature.",hint:"A large natural stream of water flowing to a sea or lake",template:"r_v_r",answer:"river"},{id:91,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["never","has","Mai","sea.","seen","the"],answer:"Mai has never seen the sea."},{id:92,type:"reading_mcq",passage:"Eating fresh vegetables and fruits supplies vitamins, minerals, and dietary fiber that support digestion. Washing produce thoroughly under running water helps remove dirt and surface residues before cooking or eating.",prompt:"How should fresh fruits and vegetables be prepared before eating?",options:["Washed thoroughly under running water","Boiled for three hours","Stored in freezing salt water","Dried in direct sunlight all day"],answer:"Washed thoroughly under running water"},{id:93,type:"mcq",prompt:"The problem was ______ difficult for a beginner to solve without hints.",options:["too","enough","very","so"],answer:"too"},{id:94,type:"complete_word",prompt:"Complete the word related to school life and education.",hint:"A formal test of a student's knowledge or skill",template:"e_a_",answer:"exam"},{id:95,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["whose","that","the","Is","bag","is","boy","lost?"],answer:"Is that the boy whose bag is lost?"},{id:96,type:"reading_mcq",passage:"Cloud storage allows students to save documents online and open them from a tablet at school or a laptop at home. Backing up files regularly protects schoolwork if a device is damaged or lost.",prompt:"What benefit does cloud storage offer students?",options:["Opening saved files from different devices and backing up work","Making laptops waterproof","Eliminating the need to write essays","Charging batteries without power"],answer:"Opening saved files from different devices and backing up work"},{id:97,type:"mcq",prompt:"They ______ for the train when it started to rain heavily.",options:["were waiting","wait","have waited","will wait"],answer:"were waiting"},{id:98,type:"complete_word",prompt:"Complete the word related to travel and transport.",hint:"A person who travels by foot, often in a city or town",template:"p_d_s_r_a_",answer:"pedestrian"},{id:99,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["so","was","movie","The","funny","laughed.","everyone","that"],answer:"The movie was so funny that everyone laughed."},{id:100,type:"reading_mcq",passage:"During harvest festivals in farming villages, villagers celebrate good crops with folk songs, communal meals, and traditional games. Younger residents learn about local history by listening to elders' stories.",prompt:"How do younger residents learn about local history during harvest festivals?",options:["By listening to stories from elders","By reading foreign newspapers","By building new highways","By watching night news"],answer:"By listening to stories from elders"},{id:101,type:"mcq",prompt:"She speaks English ______ than she did at the beginning of the school year.",options:["more fluently","most fluently","as fluently","fluent"],answer:"more fluently"},{id:102,type:"complete_word",prompt:"Complete the word related to environment and nature.",hint:"A prolonged period of abnormally low rainfall",template:"d_o_g_t",answer:"drought"},{id:103,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["finish","will","project","We","the","Friday.","by"],answer:"We will finish the project by Friday."},{id:104,type:"reading_mcq",passage:"A balanced plate includes whole grains, lean protein, vegetables, and healthy fats. Eating too much salt or sugar over time can raise health risks, even for active teenagers.",prompt:"What happens if someone eats too much salt or sugar over time?",options:["It can raise health risks","It guarantees winning sports races","It replaces the need for sleep","It improves eyesight instantly"],answer:"It can raise health risks"},{id:105,type:"mcq",prompt:"If I ______ the answer to that riddle, I would tell you right away.",options:["knew","know","will know","have known"],answer:"knew"},{id:106,type:"complete_word",prompt:"Complete the word related to technology and communication.",hint:"A website or platform where people share updates and photos",template:"p_a_f_r_",answer:"platform"},{id:107,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["was","letter","The","yesterday.","sent"],answer:"The letter was sent yesterday."},{id:108,type:"reading_mcq",passage:"High-speed trains link major cities smoothly without traffic jams on highways. Travelers still need to check platform numbers and departure times carefully so they do not miss their train.",prompt:"What should train travelers check carefully before departing?",options:["Platform numbers and departure times","Airline baggage weight limits","Boat anchor chains","Hotel room keys"],answer:"Platform numbers and departure times"},{id:109,type:"mcq",prompt:"He was old ______ to join the youth volunteer hiking group.",options:["enough","too","so","such"],answer:"enough"},{id:110,type:"complete_word",prompt:"Complete the word related to school life and education.",hint:"An activity done outside regular classroom lessons",template:"c_u_s_",answer:"course"},{id:111,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["she","told","her","him","brother","that","She","missed","home."],answer:"She told her brother that she missed her home."},{id:112,type:"reading_mcq",passage:"Wetlands absorb excess rainwater during heavy storms and filter pollutants naturally. Draining wetlands for construction reduces flood protection and destroys habitats for birds and amphibians.",prompt:"What is one result of draining wetlands for construction?",options:["Reduced flood protection and lost wildlife habitats","Cleaner river water everywhere","More rainforests in deserts","Lower construction costs worldwide"],answer:"Reduced flood protection and lost wildlife habitats"},{id:113,type:"mcq",prompt:"We ______ our grandparents in Hue this coming summer holiday.",options:["are going to visit","visited","were visiting","have visited"],answer:"are going to visit"},{id:114,type:"complete_word",prompt:"Complete the word related to culture and festivals.",hint:"A ceremony or event held to honor a special day",template:"c_r_m_n_",answer:"ceremony"},{id:115,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["which","book","The","bought","is","interesting.","you","very"],answer:"The book which you bought is very interesting."},{id:116,type:"reading_mcq",passage:"Students in the robotics club meet twice a week to program sensors and test small wheeled machines. When a program fails, team members inspect the code together to find the bug.",prompt:"What do robotics club members do when a program fails?",options:["Inspect the code together to find the bug","Quit the club immediately","Throw away the sensors","Cancel all future meetings"],answer:"Inspect the code together to find the bug"},{id:117,type:"mcq",prompt:"You ______ bring your umbrella because it looks like rain.",options:["ought to","mustn't","can't","needn't"],answer:"ought to"},{id:118,type:"complete_word",prompt:"Complete the word related to health and lifestyle.",hint:"A state of rest when the body recovers and repairs itself",template:"s_e_p",answer:"sleep"},{id:119,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["never","snows","It","tropical","in","valleys.","low"],answer:"It never snows in low tropical valleys."},{id:120,type:"reading_mcq",passage:"Eco-friendly tourists stay in small locally owned guesthouses, respect local customs, and pack out all trash. Their visits support community income without harming fragile nature spots.",prompt:"How do eco-friendly tourists treat local nature spots?",options:["They avoid harming fragile spots and pack out trash","They cut paths through protected reserves","They leave plastic bottles on trails","They ignore local rules"],answer:"They avoid harming fragile spots and pack out trash"},{id:121,type:"mcq",prompt:"The river water became ______ polluted that fish could no longer survive there.",options:["so","such","too","enough"],answer:"so"},{id:122,type:"complete_word",prompt:"Complete the word related to travel and transport.",hint:"A place where airplanes take off and land",template:"a_r_o_t",answer:"airport"},{id:123,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["have","visited","They","twice","Pagoda.","Perfume"],answer:"They have visited Perfume Pagoda twice."},{id:124,type:"reading_mcq",passage:"Using strong passwords and turning on two-step verification protects online accounts from unauthorized access. People should avoid reusing the exact same password across every website.",prompt:"What is one way to protect online accounts according to the passage?",options:["Using strong passwords and two-step verification","Posting passwords on public boards","Using one password for all sites","Sharing login details with strangers"],answer:"Using strong passwords and two-step verification"},{id:125,type:"mcq",prompt:"If plants do not get enough sunlight, their leaves ______ yellow.",options:["turn","turned","would turn","are turning"],answer:"turn"},{id:126,type:"complete_word",prompt:"Complete the word related to environment and nature.",hint:"A mountain with a vent through which lava and gases can erupt",template:"v_l_a_o",answer:"volcano"},{id:127,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["used","English","is","worldwide.","widely"],answer:"English is widely used worldwide."},{id:128,type:"reading_mcq",passage:"During autumn festivals, families in several cultures decorate lanterns and share seasonal fruits with neighbors. These gatherings strengthen bonds between generations and keep local arts alive.",prompt:"What do seasonal festival gatherings help do?",options:["Strengthen family bonds and keep local arts alive","Replace all school lessons","Stop seasonal weather changes","Close neighborhood markets"],answer:"Strengthen family bonds and keep local arts alive"},{id:129,type:"mcq",prompt:"Our school library has ______ books than the old reading room.",options:["more","most","much","many"],answer:"more"},{id:130,type:"complete_word",prompt:"Complete the word related to school life and education.",hint:"A group of students taught together in one room",template:"c_a_s",answer:"class"},{id:131,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["if","would","travel","I","had","more","I","money."],answer:"I would travel if I had more money."},{id:132,type:"reading_mcq",passage:"Walking briskly for thirty minutes a day strengthens the heart and improves mood. Choosing the stairs instead of the elevator is an easy habit to add to a busy schedule.",prompt:"What is one simple way to add more movement to a busy day?",options:["Taking the stairs instead of the elevator","Sitting for six hours straight","Skipping outdoor walks completely","Driving short distances everywhere"],answer:"Taking the stairs instead of the elevator"},{id:133,type:"mcq",prompt:"The speaker was ______ loud that everyone in the back row heard clearly.",options:["so","such","too","enough"],answer:"so"},{id:134,type:"complete_word",prompt:"Complete the word related to technology and communication.",hint:"A device used to type text and enter commands into a computer",template:"k_y_o_r_",answer:"keyboard"},{id:135,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["she","asked","what","time","was.","it"],answer:"She asked what time it was."},{id:136,type:"reading_mcq",passage:"Coastal towns sometimes experience strong typhoons during late summer and early autumn. Local authorities issue weather alerts in advance so residents can secure roofs and move to safe shelters.",prompt:"Why do local authorities issue typhoon alerts early?",options:["So residents can secure roofs and reach safe shelters","So boats can sail into open storms","So beaches can hold night concerts","So farmers can harvest rice during winds"],answer:"So residents can secure roofs and reach safe shelters"},{id:137,type:"mcq",prompt:"If the bus is late, we ______ catch a taxi to arrive on time.",options:["can","mustn't","needn't","couldn't"],answer:"can"},{id:138,type:"complete_word",prompt:"Complete the word related to travel and transport.",hint:"A map or guide showing the route of a trip",template:"i_i_e_a_y",answer:"itinerary"},{id:139,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["playing","are","football","yard.","They","school","in","the"],answer:"They are playing football in the school yard."},{id:140,type:"reading_mcq",passage:"Handwashing with soap and water for at least twenty seconds removes germs effectively. Doing this before meals and after using the restroom helps stop common illnesses from spreading at school.",prompt:"How long should people wash their hands with soap and water?",options:["At least twenty seconds","Two seconds","Five minutes every hour","Only once a week"],answer:"At least twenty seconds"},{id:141,type:"mcq",prompt:"The park where we ______ picnics is full of tall shade trees.",options:["have","has","having","had"],answer:"have"},{id:142,type:"complete_word",prompt:"Complete the word related to culture and festivals.",hint:"A traditional song or melody sung by common people",template:"f_l_s_n_",answer:"folksong"},{id:143,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["not","heavy","enough","is","The","anchor."],answer:"The anchor is not heavy enough."},{id:144,type:"reading_mcq",passage:"Video calls allow students to join group study sessions or talk with relatives living far away. A quiet room and a stable internet connection make conversations clearer and less frustrating.",prompt:"What helps make video calls clearer?",options:["A quiet room and a stable internet connection","Loud background music","Turning off the microphone permanently","Unplugging the router"],answer:"A quiet room and a stable internet connection"},{id:145,type:"mcq",prompt:"By the time the bell rang, all students ______ into the classroom.",options:["had walked","walk","will walk","are walking"],answer:"had walked"},{id:146,type:"complete_word",prompt:"Complete the word related to environment and nature.",hint:"Converting waste materials into reusable items",template:"r_c_c_i_g",answer:"recycling"},{id:147,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["were","built","bridges","New","river.","the","across"],answer:"New bridges were built across the river."},{id:148,type:"reading_mcq",passage:"On a school field trip to the botanical garden, students observed medicinal herbs and learned how plants adapt to dry climates. Each student took notes for a group poster presentation.",prompt:"What did students do for their group poster presentation?",options:["Took notes during the botanical garden visit","Bought tickets for a concert","Harvested wild orchids to take home","Built a greenhouse in the park"],answer:"Took notes during the botanical garden visit"},{id:149,type:"mcq",prompt:"The river is ______ deep for children to wade across safely.",options:["too","enough","so","such"],answer:"too"},{id:150,type:"complete_word",prompt:"Complete the word related to school life and education.",hint:"A task assigned to a student to be completed outside class",template:"h_m_w_r_",answer:"homework"},{id:151,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["she","said","that","enjoyed","cooking.","she"],answer:"She said that she enjoyed cooking."},{id:152,type:"reading_mcq",passage:"Train stations in busy cities display arrival and departure boards so passengers can track schedules. Buying tickets in advance on busy holiday weekends helps avoid long queues at the counter.",prompt:"How can travelers avoid long ticket queues on busy holiday weekends?",options:["By buying tickets in advance","By arriving after the train leaves","By walking along the tracks","By ignoring departure boards"],answer:"By buying tickets in advance"},{id:153,type:"mcq",prompt:"If you mix blue and yellow paint, you ______ green.",options:["get","got","would get","have gotten"],answer:"get"},{id:154,type:"complete_word",prompt:"Complete the word related to health and lifestyle.",hint:"A sweet or savory food eaten between main meals",template:"s_a_k",answer:"snack"},{id:155,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["as","cold","as","Today","ice.","is"],answer:"Today is as cold as ice."},{id:156,type:"reading_mcq",passage:"Earthquakes can strike suddenly without warning, especially near tectonic fault lines. During shaking, people indoors should drop under sturdy furniture, cover their head and neck, and hold on until shaking stops.",prompt:"What should people indoors do during an earthquake?",options:["Drop, cover their head and neck, and hold on","Run outside through elevators","Stand near tall glass windows","Light candles immediately"],answer:"Drop, cover their head and neck, and hold on"},{id:157,type:"mcq",prompt:"The students ______ a presentation on renewable energy next Monday.",options:["are going to give","gave","were giving","have given"],answer:"are going to give"},{id:158,type:"complete_word",prompt:"Complete the word related to culture and festivals.",hint:"A shared set of beliefs, arts, and customs of a society",template:"c_l_u_e",answer:"culture"},{id:159,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["who","teacher","taught","The","us","kind.","was","very"],answer:"The teacher who taught us was very kind."},{id:160,type:"reading_mcq",passage:"Educational podcasts allow learners to listen to science stories or language tips while walking or riding the bus. Taking brief notes afterward helps turn passive listening into active learning.",prompt:"How can learners turn listening to a podcast into active learning?",options:["By taking brief notes afterward","By playing it on mute","By sleeping through the episode","By deleting the audio file"],answer:"By taking brief notes afterward"},{id:161,type:"mcq",prompt:"The soup was ______ hot that we waited ten minutes before eating.",options:["so","such","too","enough"],answer:"so"},{id:162,type:"complete_word",prompt:"Complete the word related to environment and nature.",hint:"Animals living naturally in their native environment",template:"w_l_l_f_",answer:"wildlife"},{id:163,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["has","broken","window","The","been","repaired."],answer:"The broken window has been repaired."},{id:164,type:"reading_mcq",passage:"Bicycles are a practical way to explore quiet coastal paths and small towns at a relaxed pace. Checking tire pressure and brakes before a ride helps keep the trip safe.",prompt:"What should riders check before starting a bicycle trip?",options:["Tire pressure and brakes","Flight schedules","Passport stamps","Train timetables"],answer:"Tire pressure and brakes"},{id:165,type:"mcq",prompt:"If I ______ taller, I would try out for the school basketball team.",options:["were","am","will be","have been"],answer:"were"},{id:166,type:"complete_word",prompt:"Complete the word related to school life and education.",hint:"A subject involving numbers, shapes, and logical reasoning",template:"m_t_e_a_i_s",answer:"mathematics"},{id:167,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["you","should","water","drink","plenty","of","daily."],answer:"You should drink plenty of water daily."},{id:168,type:"reading_mcq",passage:"Craft villages often pass skills such as pottery, weaving, or conical hat making from parents to children. Visiting these villages lets travelers see handmade products created step by step.",prompt:"How are traditional craft skills often passed down in craft villages?",options:["From parents to children","Through online video games alone","By automated factories only","Without any practice"],answer:"From parents to children"},{id:169,type:"mcq",prompt:"This math exercise is ______ than the one we did last week.",options:["easier","easiest","as easy","easily"],answer:"easier"},{id:170,type:"complete_word",prompt:"Complete the word related to technology and communication.",hint:"A global system of interconnected computer networks",template:"i_t_r_e_",answer:"internet"},{id:171,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["asked","she","where","the","was.","station","bus"],answer:"She asked where the bus station was."},{id:172,type:"reading_mcq",passage:"Composting fruit peels, vegetable scraps, and dry leaves turns kitchen and garden waste into rich soil fertilizer. It also reduces the amount of organic trash sent to landfills.",prompt:"What does composting turn kitchen and garden waste into?",options:["Rich soil fertilizer","Liquid fuel","Glass bottles","Metal wire"],answer:"Rich soil fertilizer"},{id:173,type:"mcq",prompt:"We ______ our school's annual book fair last Saturday morning.",options:["visited","visit","are visiting","will visit"],answer:"visited"},{id:174,type:"complete_word",prompt:"Complete the word related to health and lifestyle.",hint:"A routine habit or action performed regularly",template:"h_b_t",answer:"habit"},{id:175,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["not","warm","enough","is","It","swim.","to"],answer:"It is not warm enough to swim."},{id:176,type:"reading_mcq",passage:"Sharing too much personal information, such as home address or school schedule, on public profiles can put young users at risk. Privacy settings help limit who can view posts and photos.",prompt:"What can privacy settings help control online?",options:["Who can view posts and photos","Battery size inside a phone","Weather forecasts outside","Speed limits on highways"],answer:"Who can view posts and photos"},{id:177,type:"mcq",prompt:"If it rains tomorrow, the outdoor football match ______ postponed.",options:["will be","was","would be","has been"],answer:"will be"},{id:178,type:"complete_word",prompt:"Complete the word related to travel and transport.",hint:"A vehicle designed to carry people or goods on roads",template:"v_h_c_e",answer:"vehicle"},{id:179,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["has","improved","reading","Her","term.","this","skill"],answer:"Her reading skill has improved this term."},{id:180,type:"reading_mcq",passage:"Spring festivals often celebrate the return of warmer weather and new growth in nature. Communities organize boat races, flower displays, and musical performances that draw visitors from nearby towns.",prompt:"What do spring festivals often celebrate according to the passage?",options:["Warmer weather and new growth in nature","The start of winter snowstorms","The closing of all libraries","Longer homework assignments"],answer:"Warmer weather and new growth in nature"},{id:181,type:"mcq",prompt:"The museum ______ we visited yesterday houses ancient bronze drums.",options:["which","who","whose","when"],answer:"which"},{id:182,type:"complete_word",prompt:"Complete the word related to school life and education.",hint:"A short written or spoken summary of main points",template:"s_m_a_y",answer:"summary"},{id:183,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["so","heavy","was","The","fog","see.","could","that","we","hardly"],answer:"The fog was so heavy that we could hardly see."},{id:184,type:"reading_mcq",passage:"Planting native trees along riverbanks helps hold soil in place during heavy rain. This prevents landslides and keeps river water cleaner for downstream farms and towns.",prompt:"How do native trees along riverbanks help during heavy rain?",options:["They hold soil in place and help prevent landslides","They dry up all rivers","They block sunlight from crops","They turn soil into sand"],answer:"They hold soil in place and help prevent landslides"},{id:185,type:"mcq",prompt:"Students ______ leave valuable items unattended in unlocked lockers.",options:["should not","can","may","have to"],answer:"should not"},{id:186,type:"complete_word",prompt:"Complete the word related to culture and festivals.",hint:"A colorful light carried or hung during celebrations",template:"l_n_e_n",answer:"lantern"},{id:187,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["delivered","packages","The","morning.","were","this"],answer:"The packages were delivered this morning."},{id:188,type:"reading_mcq",passage:"Taking short walking breaks between study blocks refreshes the mind better than staring at notes for hours without rest. Many students study for forty-five minutes and then rest for ten minutes.",prompt:"What study pattern do many students use in the passage?",options:["Forty-five minutes of study followed by a ten-minute break","Ten minutes of study followed by ten hours of sleep","Eight hours of study with no breaks","One minute of study per week"],answer:"Forty-five minutes of study followed by a ten-minute break"},{id:189,type:"mcq",prompt:"The museum guide explained that the bell ______ cast over two hundred years ago.",options:["had been","has been","is being","will be"],answer:"had been"},{id:190,type:"complete_word",prompt:"Complete the word related to environment and nature.",hint:"The protection and preservation of natural resources",template:"c_n_e_v_t_o_",answer:"conservation"},{id:191,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["more","is","Quiet","than","study","group","chat.","helpful"],answer:"Quiet study is more helpful than group chat."},{id:192,type:"reading_mcq",passage:"When traveling by coach on winding mountain roads, sitting near the front or looking at distant scenery can ease motion sickness. Reading small text inside a moving vehicle often makes dizziness worse.",prompt:"What can make motion sickness worse on a moving vehicle?",options:["Reading small text inside the vehicle","Looking at distant scenery","Sitting near the front","Taking slow, steady breaths"],answer:"Reading small text inside the vehicle"},{id:193,type:"mcq",prompt:"If I ______ a telescope, I would observe the moon's craters tonight.",options:["had","have","will have","am having"],answer:"had"},{id:194,type:"complete_word",prompt:"Complete the word related to school life and education.",hint:"A planned project or investigation done by students",template:"p_o_e_t",answer:"project"},{id:195,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["he","told","me","that","he","ready.","was"],answer:"He told me that he was ready."},{id:196,type:"reading_mcq",passage:"Digital dictionaries and language apps help learners check pronunciation and example sentences quickly. Even so, practicing speaking and listening with classmates remains essential for real communication.",prompt:"Why is practicing with classmates still important alongside language apps?",options:["It builds real speaking and listening communication skills","It replaces the need to learn any words","It automatically grades written tests","It fixes broken phone screens"],answer:"It builds real speaking and listening communication skills"},{id:197,type:"mcq",prompt:"The suitcase was light ______ for Binh to carry on the bus.",options:["enough","too","so","such"],answer:"enough"},{id:198,type:"complete_word",prompt:"Complete the word related to health and lifestyle.",hint:"Substances in food that nourish the body and give energy",template:"n_t_i_n_s",answer:"nutrients"},{id:199,type:"rearrange",prompt:"Arrange the words to make a meaningful sentence.",words:["going","are","to","We","museum","the","afternoon.","visit","this"],answer:"We are going to visit the museum this afternoon."},{id:200,type:"reading_mcq",passage:"Traditional markets in many towns open early in the morning with fresh vegetables, fruit, herbs, and street snacks. Shoppers bring reusable bags to carry their groceries home conveniently.",prompt:"What do shoppers in the passage use to carry groceries home?",options:["Reusable bags","Wooden wheelbarrows","Large cardboard boxes","Plastic buckets only"],answer:"Reusable bags"}];
+
+        // ==================== APPLICATION STATE ====================
+        const POINTS_PER_QUESTION = 10;
+        const EXAM_DURATION_SECONDS = 30 * 60; // 30:00
+
+        let currentIndex = 0;
+        let userAnswers = []; // Stores user response per question index
+        let timeLeft = EXAM_DURATION_SECONDS;
+        let timerInterval = null;
+        let isSubmitted = false;
+
+        // ==================== DOM ELEMENTS ====================
+        const startScreen = document.getElementById('start-screen');
+        const examScreen = document.getElementById('exam-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const confirmModal = document.getElementById('confirm-modal');
+
+        const timelineScroll = document.getElementById('timeline-scroll');
+        const timelineTrack = document.getElementById('timeline-track');
+        const qBody = document.getElementById('q-body');
+        const qTypeBadge = document.getElementById('q-type-badge');
+        const currentQNum = document.getElementById('current-q-num');
+        const totalQNum = document.getElementById('total-q-num');
+        const timerDisplay = document.getElementById('timer-display');
+        const timerBadge = document.getElementById('timer-badge');
+
+        const btnStart = document.getElementById('btn-start');
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+        const btnSubmitTop = document.getElementById('btn-submit-top');
+        const btnCancelSubmit = document.getElementById('btn-cancel-submit');
+        const btnConfirmSubmit = document.getElementById('btn-confirm-submit');
+        const btnRetry = document.getElementById('btn-retry');
+
+        // Set initial counts on start screen
+        document.getElementById('start-total-q').textContent = QUESTIONS.length;
+        totalQNum.textContent = QUESTIONS.length;
+
+        // ==================== INITIALIZATION & EXAM START ====================
+        function startExam() {
+            currentIndex = 0;
+            userAnswers = new Array(QUESTIONS.length).fill(null);
+            timeLeft = EXAM_DURATION_SECONDS;
+            isSubmitted = false;
+
+            // Clean UI transition
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            confirmModal.classList.add('hidden');
+            examScreen.classList.remove('hidden');
+
+            buildTimeline();
+            renderQuestion(0);
+            startTimer();
+        }
+
+        // ==================== TIMER LOGIC ====================
+        function startTimer() {
+            clearInterval(timerInterval);
+            updateTimerUI();
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerUI();
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    finishExam(true);
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const safeTime = Math.max(0, timeLeft);
+            const mins = Math.floor(safeTime / 60);
+            const secs = safeTime % 60;
+            timerDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            // Highlight timer in red when under 1 minute
+            if (safeTime <= 60) {
+                timerBadge.classList.remove('bg-slate-100', 'text-slate-800');
+                timerBadge.classList.add('bg-rose-100', 'text-rose-700');
+            } else {
+                timerBadge.classList.add('bg-slate-100', 'text-slate-800');
+                timerBadge.classList.remove('bg-rose-100', 'text-rose-700');
+            }
+        }
+
+        // ==================== CENTERED TIMELINE BAR (1-2-3-4-5) ====================
+        function buildTimeline() {
+            timelineTrack.innerHTML = '';
+
+            // Left 50vw spacer so node 0 can scroll directly into the exact center
+            const leftSpacer = document.createElement('div');
+            leftSpacer.style.minWidth = '50vw';
+            leftSpacer.style.flexShrink = '0';
+            timelineTrack.appendChild(leftSpacer);
+
+            QUESTIONS.forEach((q, idx) => {
+                // Node button with question number
+                const nodeBtn = document.createElement('button');
+                nodeBtn.type = 'button';
+                nodeBtn.id = `timeline-node-${idx}`;
+                nodeBtn.title = `Câu ${idx + 1}`;
+                nodeBtn.className = 'timeline-node relative flex items-center justify-center w-8 h-8 rounded-full font-bold text-xs shrink-0 cursor-pointer focus:outline-none';
+                nodeBtn.textContent = idx + 1;
+                nodeBtn.addEventListener('click', () => {
+                    goToQuestion(idx);
+                });
+                timelineTrack.appendChild(nodeBtn);
+
+                // Connecting line "-" between question number nodes
+                if (idx < QUESTIONS.length - 1) {
+                    const connector = document.createElement('div');
+                    connector.id = `timeline-line-${idx}`;
+                    connector.className = 'w-6 sm:w-8 h-[2px] bg-slate-300 shrink-0 transition-colors';
+                    timelineTrack.appendChild(connector);
+                }
+            });
+
+            // Right 50vw spacer so the last node can scroll directly into the exact center
+            const rightSpacer = document.createElement('div');
+            rightSpacer.style.minWidth = '50vw';
+            rightSpacer.style.flexShrink = '0';
+            timelineTrack.appendChild(rightSpacer);
+
+            updateTimelineStates();
+        }
+
+        function isQuestionAnswered(idx) {
+            const ans = userAnswers[idx];
+            if (ans === null || ans === undefined) return false;
+            if (Array.isArray(ans)) return ans.length > 0;
+            return String(ans).trim().length > 0;
+        }
+
+        function updateTimelineStates() {
+            QUESTIONS.forEach((_, idx) => {
+                const node = document.getElementById(`timeline-node-${idx}`);
+                const line = document.getElementById(`timeline-line-${idx}`);
+                if (!node) return;
+
+                const isActive = idx === currentIndex;
+                const answered = isQuestionAnswered(idx);
+
+                // Reset classes and show question number
+                node.className = 'timeline-node relative flex items-center justify-center rounded-full font-bold shrink-0 cursor-pointer focus:outline-none ';
+                node.textContent = idx + 1;
+
+                if (isActive) {
+                    // Active node stays large and vivid blue in the center
+                    node.className += 'w-9 h-9 text-sm bg-blue-600 text-white ring-4 ring-blue-100 shadow-sm scale-110';
+                } else if (answered) {
+                    // Answered node filled subtly
+                    node.className += 'w-8 h-8 text-xs bg-blue-100 text-blue-700 border border-blue-300 hover:bg-blue-200';
+                } else {
+                    // Unanswered hollow numbered node
+                    node.className += 'w-8 h-8 text-xs bg-white text-slate-500 border-2 border-slate-300 hover:border-blue-400 hover:text-blue-600';
+                }
+
+                if (line) {
+                    line.className = answered
+                        ? 'w-6 sm:w-8 h-[2px] bg-blue-300 shrink-0 transition-colors'
+                        : 'w-6 sm:w-8 h-[2px] bg-slate-200 shrink-0 transition-colors';
+                }
+            });
+        }
+
+        function centerActiveTimelineNode(instant = false) {
+            const activeNode = document.getElementById(`timeline-node-${currentIndex}`);
+            if (!activeNode || !timelineScroll) return;
+
+            const containerWidth = timelineScroll.clientWidth;
+            const nodeCenter = activeNode.offsetLeft + activeNode.offsetWidth / 2;
+            const targetScrollLeft = nodeCenter - containerWidth / 2;
+
+            timelineScroll.scrollTo({
+                left: targetScrollLeft,
+                behavior: instant ? 'auto' : 'smooth'
+            });
+        }
+
+        // Re-center active node if viewport resizes
+        window.addEventListener('resize', () => {
+            if (!examScreen.classList.contains('hidden')) {
+                centerActiveTimelineNode(true);
+            }
+        });
+
+        // ==================== QUESTION NAVIGATION & RENDERING ====================
+        function goToQuestion(index) {
+            if (index < 0 || index >= QUESTIONS.length) return;
+            currentIndex = index;
+            renderQuestion(currentIndex);
+        }
+
+        function renderQuestion(index) {
+            const q = QUESTIONS[index];
+            currentQNum.textContent = index + 1;
+
+            // Update Previous / Next button states
+            btnPrev.disabled = index === 0;
+            if (index === QUESTIONS.length - 1) {
+                btnNext.textContent = 'Nộp bài ✓';
+                btnNext.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+                btnNext.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+            } else {
+                btnNext.textContent = 'Tiếp theo →';
+                btnNext.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                btnNext.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+            }
+
+            // Update timeline highlight & center the active O
+            updateTimelineStates();
+            requestAnimationFrame(() => centerActiveTimelineNode(false));
+
+            // Render according to question type
+            qBody.innerHTML = '';
+
+            if (q.type === 'mcq') {
+                qTypeBadge.textContent = 'Trắc nghiệm (MCQ)';
+                renderMCQ(q, index);
+            } else if (q.type === 'complete_word') {
+                qTypeBadge.textContent = 'Hoàn thành từ (Complete the word)';
+                renderCompleteWord(q, index);
+            } else if (q.type === 'rearrange') {
+                qTypeBadge.textContent = 'Sắp xếp câu (Rearrange words)';
+                renderRearrange(q, index);
+            } else if (q.type === 'reading_mcq') {
+                qTypeBadge.textContent = 'Đọc hiểu (Reading)';
+                renderReadingMCQ(q, index);
+            }
+        }
+
+        // --- Type 1: Standard MCQ ---
+        function renderMCQ(q, index) {
+            const promptEl = document.createElement('p');
+            promptEl.className = 'text-base sm:text-lg font-semibold text-slate-800 leading-relaxed mb-6';
+            promptEl.innerHTML = q.prompt;
+            qBody.appendChild(promptEl);
+
+            const optionsList = document.createElement('div');
+            optionsList.className = 'space-y-3';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            q.options.forEach((opt, i) => {
+                const isSelected = userAnswers[index] === opt;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `w-full text-left p-4 rounded-2xl border-2 transition-all flex items-center gap-3.5 cursor-pointer ${
+                    isSelected
+                        ? 'border-blue-600 bg-blue-50/70 text-blue-900'
+                        : 'border-slate-200/90 hover:border-blue-300 hover:bg-slate-50 text-slate-700'
+                }`;
+
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 ${
+                        isSelected ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
+                    }">${letters[i]}</span>
+                    <span class="font-medium text-sm sm:text-base">${opt}</span>
+                `;
+
+                btn.addEventListener('click', () => {
+                    userAnswers[index] = opt;
+                    renderQuestion(index);
+                });
+
+                optionsList.appendChild(btn);
+            });
+
+            qBody.appendChild(optionsList);
+        }
+
+        // --- Type 2: Complete the Word ---
+        function renderCompleteWord(q, index) {
+            const promptEl = document.createElement('p');
+            promptEl.className = 'text-base sm:text-lg font-semibold text-slate-800 mb-2';
+            promptEl.textContent = q.prompt;
+            qBody.appendChild(promptEl);
+
+            if (q.hint) {
+                const hintEl = document.createElement('p');
+                hintEl.className = 'text-sm text-slate-500 italic mb-5';
+                hintEl.textContent = `Gợi ý: ${q.hint}`;
+                qBody.appendChild(hintEl);
+            }
+
+            // Visual masked template card
+            const templateBox = document.createElement('div');
+            templateBox.className = 'bg-slate-50 border border-slate-200/80 rounded-2xl p-5 text-center mb-6';
+            templateBox.innerHTML = `
+                <div class="font-mono text-2xl sm:text-3xl font-bold tracking-[0.22em] text-blue-600">
+                    ${q.template}
+                </div>
+            `;
+            qBody.appendChild(templateBox);
+
+            // Clean text input for typing the full completed word
+            const inputWrapper = document.createElement('div');
+            const label = document.createElement('label');
+            label.className = 'block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2';
+            label.textContent = 'Nhập từ hoàn chỉnh:';
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.autocomplete = 'off';
+            input.spellcheck = false;
+            input.placeholder = 'Gõ từ đầy đủ tại đây...';
+            input.value = userAnswers[index] || '';
+            input.className = 'ioe-input w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 text-lg font-bold uppercase tracking-widest text-slate-900 bg-white';
+
+            input.addEventListener('input', (e) => {
+                userAnswers[index] = e.target.value;
+                updateTimelineStates();
+            });
+
+            // Pressing Enter moves cleanly to the next question
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleNextClick();
+                }
+            });
+
+            inputWrapper.appendChild(label);
+            inputWrapper.appendChild(input);
+            qBody.appendChild(inputWrapper);
+
+            setTimeout(() => input.focus(), 50);
+        }
+
+        // --- Type 3: Rearrange Words ---
+        function renderRearrange(q, index) {
+            const promptEl = document.createElement('p');
+            promptEl.className = 'text-base sm:text-lg font-semibold text-slate-800 mb-2';
+            promptEl.textContent = q.prompt;
+            qBody.appendChild(promptEl);
+
+            const subNote = document.createElement('p');
+            subNote.className = 'text-xs text-slate-400 mb-5';
+            subNote.textContent = 'Nhấn vào các từ bên dưới theo đúng thứ tự. Nhấn vào từ đã chọn để bỏ chọn.';
+            qBody.appendChild(subNote);
+
+            // Store selected indices in userAnswers[index] as an array of word indices (e.g., [1, 0, 5, ...])
+            if (!Array.isArray(userAnswers[index])) {
+                userAnswers[index] = [];
+            }
+            const selectedIndices = userAnswers[index];
+
+            // Answer Sentence Assembly Area
+            const answerZone = document.createElement('div');
+            answerZone.className = 'min-h-[76px] p-4 rounded-2xl bg-blue-50/50 border-2 border-dashed border-blue-200 flex flex-wrap items-center gap-2 mb-6';
+
+            if (selectedIndices.length === 0) {
+                const placeholder = document.createElement('span');
+                placeholder.className = 'text-sm text-slate-400';
+                placeholder.textContent = 'Câu của bạn sẽ xuất hiện ở đây...';
+                answerZone.appendChild(placeholder);
+            } else {
+                selectedIndices.forEach((wordIdx, posInSentence) => {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'px-3.5 py-2 rounded-xl bg-blue-600 text-white font-medium text-sm sm:text-base shadow-xs hover:bg-rose-500 transition-colors cursor-pointer';
+                    chip.textContent = q.words[wordIdx];
+                    chip.title = 'Nhấn để xóa từ này';
+                    chip.addEventListener('click', () => {
+                        userAnswers[index].splice(posInSentence, 1);
+                        renderQuestion(index);
+                    });
+                    answerZone.appendChild(chip);
+                });
+            }
+            qBody.appendChild(answerZone);
+
+            // Word Bank Pool
+            const poolZone = document.createElement('div');
+            poolZone.className = 'flex flex-wrap gap-2.5';
+
+            q.words.forEach((word, wordIdx) => {
+                const isUsed = selectedIndices.includes(wordIdx);
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.disabled = isUsed;
+                chip.className = isUsed
+                    ? 'px-3.5 py-2 rounded-xl bg-slate-100 text-slate-300 border border-slate-200 font-medium text-sm sm:text-base cursor-default'
+                    : 'px-3.5 py-2 rounded-xl bg-white text-slate-800 border-2 border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 font-medium text-sm sm:text-base transition-all cursor-pointer';
+                chip.textContent = word;
+
+                if (!isUsed) {
+                    chip.addEventListener('click', () => {
+                        userAnswers[index].push(wordIdx);
+                        renderQuestion(index);
+                    });
+                }
+
+                poolZone.appendChild(chip);
+            });
+            qBody.appendChild(poolZone);
+
+            // Quick Clear button if words are selected
+            if (selectedIndices.length > 0) {
+                const clearBtn = document.createElement('button');
+                clearBtn.type = 'button';
+                clearBtn.className = 'mt-4 text-xs font-semibold text-slate-400 hover:text-rose-600 transition-colors cursor-pointer';
+                clearBtn.textContent = '↺ Xóa làm lại câu này';
+                clearBtn.addEventListener('click', () => {
+                    userAnswers[index] = [];
+                    renderQuestion(index);
+                });
+                qBody.appendChild(clearBtn);
+            }
+        }
+
+        // --- Type 4: Short Paragraph Reading MCQ ---
+        function renderReadingMCQ(q, index) {
+            const passageBox = document.createElement('div');
+            passageBox.className = 'bg-slate-50 border-l-4 border-blue-500 rounded-r-2xl p-4 sm:p-5 mb-6 text-slate-700 text-sm sm:text-base leading-relaxed';
+            passageBox.textContent = q.passage;
+            qBody.appendChild(passageBox);
+
+            // Reuse MCQ options renderer below the passage
+            renderMCQ(q, index);
+        }
+
+        // ==================== NAVIGATION BUTTON HANDLERS ====================
+        function handleNextClick() {
+            if (currentIndex < QUESTIONS.length - 1) {
+                goToQuestion(currentIndex + 1);
+            } else {
+                openSubmitModal();
+            }
+        }
+
+        btnStart.addEventListener('click', startExam);
+
+        btnPrev.addEventListener('click', () => {
+            if (currentIndex > 0) {
+                goToQuestion(currentIndex - 1);
+            }
+        });
+
+        btnNext.addEventListener('click', handleNextClick);
+
+        btnSubmitTop.addEventListener('click', openSubmitModal);
+
+        function openSubmitModal() {
+            const unansweredCount = QUESTIONS.filter((_, idx) => !isQuestionAnswered(idx)).length;
+            const modalText = document.getElementById('confirm-modal-text');
+
+            if (unansweredCount > 0) {
+                modalText.textContent = `Bạn còn ${unansweredCount} câu chưa trả lời. Bạn có chắc chắn muốn nộp bài ngay không?`;
+            } else {
+                modalText.textContent = 'Bạn đã hoàn thành tất cả câu hỏi. Bạn có muốn nộp bài và xem điểm ngay không?';
+            }
+
+            confirmModal.classList.remove('hidden');
+        }
+
+        btnCancelSubmit.addEventListener('click', () => {
+            confirmModal.classList.add('hidden');
+        });
+
+        btnConfirmSubmit.addEventListener('click', () => {
+            confirmModal.classList.add('hidden');
+            finishExam(false);
+        });
+
+        btnRetry.addEventListener('click', startExam);
+
+        // ==================== SCORING & REVIEW ENGINE ====================
+        function normalizeString(str) {
+            return String(str || '')
+                .trim()
+                .replace(/\s+/g, ' ')
+                .toLowerCase();
+        }
+
+        function getFormattedUserAnswer(q, rawAnswer) {
+            if (rawAnswer === null || rawAnswer === undefined) return '';
+            if (q.type === 'rearrange') {
+                if (!Array.isArray(rawAnswer) || rawAnswer.length === 0) return '';
+                return rawAnswer.map(idx => q.words[idx]).join(' ');
+            }
+            return String(rawAnswer).trim();
+        }
+
+        function evaluateQuestion(q, rawAnswer) {
+            const formattedUser = getFormattedUserAnswer(q, rawAnswer);
+            if (!formattedUser) return false;
+
+            if (q.type === 'complete_word') {
+                return normalizeString(formattedUser) === normalizeString(q.answer);
+            }
+
+            if (q.type === 'rearrange') {
+                // Compare normalized spacing and case; allow minor trailing punctuation tolerance if needed
+                const cleanUser = normalizeString(formattedUser);
+                const cleanAns = normalizeString(q.answer);
+                return cleanUser === cleanAns;
+            }
+
+            // mcq & reading_mcq
+            return formattedUser === q.answer;
+        }
+
+        function finishExam(isTimeUp) {
+            if (isSubmitted) return;
+            isSubmitted = true;
+            clearInterval(timerInterval);
+
+            // Switch UI to Results screen
+            examScreen.classList.add('hidden');
+            confirmModal.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+
+            let correctCount = 0;
+            const wrongItems = [];
+
+            QUESTIONS.forEach((q, idx) => {
+                const isCorrect = evaluateQuestion(q, userAnswers[idx]);
+                if (isCorrect) {
+                    correctCount++;
+                } else {
+                    wrongItems.push({
+                        questionNumber: idx + 1,
+                        question: q,
+                        userAnswer: getFormattedUserAnswer(q, userAnswers[idx])
+                    });
+                }
+            });
+
+            const totalScore = correctCount * POINTS_PER_QUESTION;
+            const maxPossibleScore = QUESTIONS.length * POINTS_PER_QUESTION;
+
+            document.getElementById('result-subtitle').textContent = isTimeUp
+                ? 'Hết giờ làm bài!'
+                : 'Hoàn thành bài thi';
+            document.getElementById('final-score').textContent = totalScore;
+            document.getElementById('max-score').textContent = `/ ${maxPossibleScore}`;
+            document.getElementById('correct-count').textContent = `${correctCount}/${QUESTIONS.length}`;
+            document.getElementById('wrong-count').textContent = `${wrongItems.length}/${QUESTIONS.length}`;
+
+            const wrongSection = document.getElementById('wrong-section');
+            const wrongList = document.getElementById('wrong-list');
+            wrongList.innerHTML = '';
+
+            if (wrongItems.length === 0) {
+                wrongSection.innerHTML = `
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-3xl p-8 text-center">
+                        <div class="text-3xl mb-2">🎉</div>
+                        <h3 class="text-lg font-bold text-emerald-900 mb-1">Xuất sắc! Bạn trả lời đúng tất cả câu hỏi!</h3>
+                        <p class="text-sm text-emerald-700">Không có câu nào bị sai.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            wrongItems.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs';
+
+                const passageSnippet = item.question.passage
+                    ? `<div class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl mb-3 border-l-2 border-slate-300">${item.question.passage}</div>`
+                    : '';
+
+                const userDisplay = item.userAnswer
+                    ? `<span class="font-semibold text-rose-600">${item.userAnswer}</span>`
+                    : `<span class="italic text-slate-400">(Chưa trả lời)</span>`;
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-600">
+                            Câu ${item.questionNumber}
+                        </span>
+                        <span class="text-xs text-slate-400">0 / ${POINTS_PER_QUESTION} điểm</span>
+                    </div>
+                    ${passageSnippet}
+                    <p class="font-semibold text-slate-800 text-sm sm:text-base mb-3">${item.question.prompt}</p>
+                    <div class="space-y-1.5 text-sm bg-slate-50 rounded-xl p-3.5">
+                        <div>
+                            <span class="text-slate-500">Bạn chọn/nhập: </span>
+                            ${userDisplay}
+                        </div>
+                        <div>
+                            <span class="text-slate-500">Đáp án đúng: </span>
+                            <span class="font-bold text-emerald-600">${item.question.answer}</span>
+                        </div>
+                    </div>
+                `;
+
+                wrongList.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>
