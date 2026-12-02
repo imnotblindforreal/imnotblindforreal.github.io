@@ -947,11 +947,31 @@
     };
 
     const CANONICAL_ERRORS = [
-        { keys: ["quicker"], cors: ["more quickly"], label: "quicker -> more quickly" },
-        { keys: ["to browse"], cors: ["browsing"], label: "to browse -> browsing" },
-        { keys: ["theirs own", "theirs"], cors: ["their own", "their"], label: "theirs own -> their own" },
-        { keys: ["participate on", "on"], cors: ["participate in", "in"], label: "participate on -> participate in" },
-        { keys: ["would learn", "would"], cors: ["will learn", "will"], label: "would learn -> will learn" }
+        {
+            mistake: "quicker",
+            corrections: ["more quickly"],
+            label: "quicker -> more quickly"
+        },
+        {
+            mistake: "to browse",
+            corrections: ["browsing"],
+            label: "to browse -> browsing"
+        },
+        {
+            mistake: "theirs own",
+            corrections: ["their own"],
+            label: "theirs own -> their own"
+        },
+        {
+            mistake: "participate on",
+            corrections: ["participate in"],
+            label: "participate on -> participate in"
+        },
+        {
+            mistake: "would learn",
+            corrections: ["will learn"],
+            label: "would learn -> will learn"
+        }
     ];
 
     const WRITING_KEY = {
@@ -960,13 +980,26 @@
             answers: [
                 "the unexpected flash flood the local rescue team evacuated all villagers safely",
                 "the unexpected flash flood the local rescue team safely evacuated all villagers",
+                "the unexpected flash flood the local rescue team evacuated all the villagers safely",
+                "the unexpected flash flood the local rescue team safely evacuated all the villagers",
                 "the fact that the flash flood struck unexpectedly the local rescue team evacuated all villagers safely",
                 "the fact that the flash flood struck unexpectedly the local rescue team safely evacuated all villagers",
+                "the fact that the flash flood struck unexpectedly the local rescue team evacuated all the villagers safely",
+                "the fact that the flash flood struck unexpectedly the local rescue team safely evacuated all the villagers",
                 "the flash flood striking unexpectedly the local rescue team evacuated all villagers safely",
-                "the flash flood s unexpected strike the local rescue team evacuated all villagers safely"
+                "the flash flood striking unexpectedly the local rescue team safely evacuated all villagers",
+                "the flash flood striking unexpectedly the local rescue team evacuated all the villagers safely",
+                "the flash flood striking unexpectedly the local rescue team safely evacuated all the villagers",
+                "the unexpected striking of the flash flood the local rescue team evacuated all villagers safely",
+                "the unexpected striking of the flash flood the local rescue team safely evacuated all villagers",
+                "the sudden arrival of the flash flood the local rescue team evacuated all villagers safely",
+                "the sudden arrival of the flash flood the local rescue team safely evacuated all villagers",
+                "the sudden flash flood the local rescue team evacuated all villagers safely",
+                "the sudden flash flood the local rescue team safely evacuated all villagers"
             ],
             display: "the unexpected flash flood / the fact that the flash flood struck unexpectedly, the local rescue team evacuated all villagers safely."
         },
+
         "w1-2": {
             prefix: "mrs pang weaves",
             answers: [
@@ -975,14 +1008,23 @@
                 "brocade most skillfully in the ethnic handicraft workshop",
                 "brocade most skillfully of all in the ethnic handicraft workshop",
                 "the most skillfully in the ethnic handicraft workshop",
+                "most skillfully in the ethnic handicraft workshop",
                 "brocade more skillfully than anyone else in the ethnic handicraft workshop",
+                "brocade more skillfully than anybody else in the ethnic handicraft workshop",
+                "brocade more skillfully than everyone else in the ethnic handicraft workshop",
+                "brocade more skillfully than everybody else in the ethnic handicraft workshop",
                 "brocade more skillfully than any other person in the ethnic handicraft workshop",
+                "brocade more skillfully than any other people in the ethnic handicraft workshop",
                 "brocade more skillfully than any other worker in the ethnic handicraft workshop",
                 "brocade more skillfully than any other artisan in the ethnic handicraft workshop",
-                "brocade more skillfully than everybody else in the ethnic handicraft workshop"
+                "brocade more skillfully than any other weaver in the ethnic handicraft workshop",
+                "brocade more skillfully than any other member in the ethnic handicraft workshop",
+                "brocade better than anyone else in the ethnic handicraft workshop",
+                "brocade better than anybody else in the ethnic handicraft workshop"
             ],
-            display: "brocade the most skillfully (of all) in the ethnic handicraft workshop."
+            display: "brocade the most skillfully (of all) / more skillfully than anyone else in the ethnic handicraft workshop."
         },
+
         "w1-3": {
             prefix: "nam asked lan",
             answers: [
@@ -993,71 +1035,146 @@
                 "if she was going to attend the online workshop on cyber safety the day after",
                 "whether she was going to attend the online workshop on cyber safety the day after",
                 "whether or not she was going to attend the online workshop on cyber safety the next day",
-                "whether or not she was going to attend the online workshop on cyber safety the following day"
+                "whether or not she was going to attend the online workshop on cyber safety the following day",
+                "whether or not she was going to attend the online workshop on cyber safety the day after",
+                "if she would attend the online workshop on cyber safety the next day",
+                "whether she would attend the online workshop on cyber safety the next day",
+                "if she would attend the online workshop on cyber safety the following day",
+                "whether she would attend the online workshop on cyber safety the following day",
+                "if she would attend the online workshop on cyber safety the day after",
+                "whether she would attend the online workshop on cyber safety the day after",
+                "whether or not she would attend the online workshop on cyber safety the next day",
+                "whether or not she would attend the online workshop on cyber safety the following day",
+                "if she was attending the online workshop on cyber safety the next day",
+                "whether she was attending the online workshop on cyber safety the next day",
+                "if she was attending the online workshop on cyber safety the following day",
+                "whether she was attending the online workshop on cyber safety the following day"
             ],
-            display: "if / whether she was going to attend the online workshop on cyber safety the next day / the following day."
+            display: "if / whether she was going to attend / would attend the online workshop on cyber safety the next day / the following day."
         },
+
         "w1-4": {
             prefix: "unless",
             answers: [
                 "we reduce plastic waste today marine ecosystems will suffer irreversible damage",
-                "plastic waste is reduced today marine ecosystems will suffer irreversible damage"
+                "we reduce our plastic waste today marine ecosystems will suffer irreversible damage",
+                "plastic waste is reduced today marine ecosystems will suffer irreversible damage",
+                "we cut down on plastic waste today marine ecosystems will suffer irreversible damage",
+                "we decrease plastic waste today marine ecosystems will suffer irreversible damage"
             ],
-            display: "we reduce plastic waste today, marine ecosystems will suffer irreversible damage."
+            display: "we reduce / plastic waste is reduced today, marine ecosystems will suffer irreversible damage."
         },
+
         "w1-5": {
             prefix: "these terraced rice fields",
             answers: [
                 "are said to have been built by ancient residents hundreds of years ago",
                 "are said to have been built hundreds of years ago by ancient residents",
-                "are said to have been built hundreds of years ago"
+                "are said to have been built hundreds of years ago",
+                "are said to have been constructed by ancient residents hundreds of years ago",
+                "are said to have been constructed hundreds of years ago by ancient residents",
+                "are said to have been constructed hundreds of years ago",
+                "are believed to have been built by ancient residents hundreds of years ago",
+                "are believed to have been built hundreds of years ago by ancient residents",
+                "are believed to have been built hundreds of years ago",
+                "are believed to have been constructed by ancient residents hundreds of years ago",
+                "are believed to have been constructed hundreds of years ago by ancient residents",
+                "are thought to have been built by ancient residents hundreds of years ago",
+                "are thought to have been built hundreds of years ago by ancient residents",
+                "are thought to have been built hundreds of years ago",
+                "are thought to have been constructed by ancient residents hundreds of years ago",
+                "are thought to have been constructed hundreds of years ago by ancient residents",
+                "are reported to have been built by ancient residents hundreds of years ago",
+                "are reported to have been built hundreds of years ago by ancient residents",
+                "are known to have been built by ancient residents hundreds of years ago",
+                "are known to have been built hundreds of years ago by ancient residents"
             ],
-            display: "are said to have been built by ancient residents hundreds of years ago."
+            display: "are said / believed / thought to have been built by ancient residents hundreds of years ago."
         },
+
         "w2-1": {
             prefix: "my younger sister is really",
             answers: [
                 "looking forward to visiting the space museum this weekend",
-                "looking forward to going to the space museum this weekend"
+                "looking forward to going to the space museum this weekend",
+                "looking forward to a visit to the space museum this weekend",
+                "looking forward to paying a visit to the space museum this weekend"
             ],
-            display: "looking forward to visiting the Space Museum this weekend."
+            display: "looking forward to visiting / going to the Space Museum this weekend."
         },
+
         "w2-2": {
             prefix: "a severe thunderstorm cut off the electricity",
             answers: [
                 "while we were having dinner",
-                "while we were eating dinner"
+                "while we were eating dinner",
+                "while we were having our dinner",
+                "while we were eating our dinner",
+                "while dinner was being served",
+                "while dinner was being eaten",
+                "while we were at dinner"
             ],
-            display: "while we were having dinner."
+            display: "while we were having / eating dinner."
         },
+
         "w2-3": {
             prefix: "phong",
             answers: [
                 "promised to send me the link to their virtual reality science project that night",
+                "promised to send me the link to their virtual reality science project that evening",
                 "promised me to send the link to their virtual reality science project that night",
+                "promised me to send the link to their virtual reality science project that evening",
                 "promised me that he would send me the link to their virtual reality science project that night",
                 "promised that he would send me the link to their virtual reality science project that night",
                 "promised he would send me the link to their virtual reality science project that night",
+                "promised me that he would send me the link to their virtual reality science project that evening",
+                "promised that he would send me the link to their virtual reality science project that evening",
+                "promised he would send me the link to their virtual reality science project that evening",
                 "promised to send me the link to our virtual reality science project that night",
-                "promised that he would send me the link to our virtual reality science project that night"
+                "promised to send me the link to our virtual reality science project that evening",
+                "promised me to send the link to our virtual reality science project that night",
+                "promised me that he would send me the link to our virtual reality science project that night",
+                "promised that he would send me the link to our virtual reality science project that night",
+                "promised he would send me the link to our virtual reality science project that night",
+                "promised me he would send me the link to our virtual reality science project that night",
+                "promised me he would send me the link to their virtual reality science project that night",
+                "promised to send me a link to our virtual reality science project that night",
+                "promised to send me a link to their virtual reality science project that night"
             ],
-            display: "promised to send me the link to their virtual reality science project that night."
+            display: "promised to send me / that he would send me the link to their / our virtual reality science project that night."
         },
+
         "w2-4": {
             prefix: "in big cities children do not play outdoors",
             answers: [
                 "as frequently as in the countryside",
                 "as frequently as they do in the countryside",
                 "as frequently as children in the countryside",
-                "as frequently as children do in the countryside"
+                "as frequently as children do in the countryside",
+                "as frequently as those in the countryside",
+                "as frequently as those who live in the countryside",
+                "as frequently as children living in the countryside",
+                "as often as in the countryside",
+                "as often as they do in the countryside",
+                "as often as children in the countryside",
+                "as often as children do in the countryside",
+                "as often as those in the countryside"
             ],
-            display: "as frequently as (they do) in the countryside."
+            display: "as frequently / often as (they do) in the countryside."
         },
+
         "w2-5": {
             prefix: "you might lose important data during a power outage",
             answers: [
                 "if you do not save your files regularly",
-                "if your files are not saved regularly"
+                "if you do not regularly save your files",
+                "if you fail to save your files regularly",
+                "if you fail to regularly save your files",
+                "if you neglect to save your files regularly",
+                "if you neglect to regularly save your files",
+                "if your files are not saved regularly",
+                "if your files are not regularly saved",
+                "if you do not save files regularly"
             ],
             display: "if you do not / don't save your files regularly."
         }
@@ -1180,28 +1297,53 @@
             markField("res-" + id, ok, validList[0]);
         }
 
-        // 4. Error Identification (5 items x 2.0 = 10.0 pts)
+        // 4. Error Identification (5 items x 2.0 = 10.0 pts) — không ràng buộc thứ tự, mỗi dòng sai báo 1 đáp án riêng
         const usedCanonical = new Set();
+        const rowMatches = Array(6).fill(-1);
+
         for (let i = 1; i <= 5; i++) {
             const uMis = norm(document.getElementById("err-mis-" + i).value);
             const uCor = norm(document.getElementById("err-cor-" + i).value);
-            let matchedIdx = -1;
 
-            CANONICAL_ERRORS.forEach((pair, idx) => {
-                if (!usedCanonical.has(idx) && pair.keys.includes(uMis) && pair.cors.includes(uCor)) {
-                    matchedIdx = idx;
-                }
-            });
+            const idx = CANONICAL_ERRORS.findIndex((item, cIdx) =>
+                !usedCanonical.has(cIdx) &&
+                item.mistake === uMis &&
+                item.corrections.includes(uCor)
+            );
 
-            if (matchedIdx !== -1) {
-                usedCanonical.add(matchedIdx);
+            if (idx !== -1) {
+                usedCanonical.add(idx);
+                rowMatches[i] = idx;
+            }
+        }
+
+        const unmatchedList = CANONICAL_ERRORS
+            .map((item, cIdx) => ({ item, cIdx }))
+            .filter(({ cIdx }) => !usedCanonical.has(cIdx));
+
+        let fallbackPtr = 0;
+
+        for (let i = 1; i <= 5; i++) {
+            if (rowMatches[i] !== -1) {
                 score += 2.0;
                 markField("res-err-" + i, true, "");
             } else {
-                const remaining = CANONICAL_ERRORS
-                    .filter((_, idx) => !usedCanonical.has(idx))
-                    .map(p => p.label);
-                markField("res-err-" + i, false, remaining[0] || "Sai");
+                const uMis = norm(document.getElementById("err-mis-" + i).value);
+                const pickedPos = unmatchedList.findIndex(entry => entry.item.mistake === uMis);
+
+                if (pickedPos !== -1) {
+                    const [matchedEntry] = unmatchedList.splice(pickedPos, 1);
+                    markField("res-err-" + i, false, matchedEntry.item.label);
+                } else if (unmatchedList.length > 0) {
+                    const nextEntry = unmatchedList.shift();
+                    if (nextEntry) {
+                        markField("res-err-" + i, false, nextEntry.item.label);
+                    }
+                } else {
+                    const extraItem = CANONICAL_ERRORS[fallbackPtr % CANONICAL_ERRORS.length];
+                    fallbackPtr++;
+                    markField("res-err-" + i, false, extraItem.label);
+                }
             }
         }
 
