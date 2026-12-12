@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thi thử IOE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Hide scrollbars on the timeline track while maintaining programmatic smooth scroll */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Smooth transitions for timeline nodes */
+        .timeline-node {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Custom subtle focus ring for letter/text inputs */
+        .ioe-input:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ==================== 1. START SCREEN ==================== -->
+    <div id="start-screen" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+        <div class="max-w-md w-full bg-white rounded-3xl shadow-sm border border-slate-200/80 p-8 sm:p-10">
+            <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 font-bold text-xl mb-6 tracking-tight">
+                IOE
+            </div>
+            <h1 class="text-3xl font-bold text-slate-900 tracking-tight mb-3">Thi thử IOE</h1>
+            <p class="text-slate-500 text-sm sm:text-base leading-relaxed mb-8">
+                Bài thi gồm <span id="start-total-q" class="font-semibold text-slate-700">15</span> câu hỏi trắc nghiệm, điền từ, sắp xếp câu và đọc hiểu.
+            </p>
+
+            <div class="grid grid-cols-2 gap-3 mb-8 text-left">
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+                    <div class="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1">Thời gian</div>
+                    <div class="text-lg font-bold text-slate-800">30:00</div>
+                </div>
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+                    <div class="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1">Điểm số</div>
+                    <div class="text-lg font-bold text-slate-800">10đ / câu</div>
+                </div>
+            </div>
+
+            <button id="btn-start" class="w-full py-4 px-6 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-lg rounded-2xl shadow-sm transition-all cursor-pointer">
+                Thi
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== 2. ACTIVE EXAM SCREEN ==================== -->
+    <div id="exam-screen" class="hidden flex-1 flex flex-col">
+        
+        <!-- Top Header: Timer & Submit -->
+        <header class="bg-white border-b border-slate-200/80 sticky top-0 z-20">
+            <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-sm font-semibold text-slate-700">Câu <span id="current-q-num" class="text-blue-600">1</span>/<span id="total-q-num">15</span></span>
+                </div>
+
+                <!-- Countdown Timer -->
+                <div id="timer-badge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-800 font-mono font-bold text-sm tracking-wide">
+                    <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span id="timer-display">30:00</span>
+                </div>
+
+                <button id="btn-submit-top" class="text-sm font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded-xl transition-colors cursor-pointer">
+                    Nộp bài
+                </button>
+            </div>
+
+            <!-- Centered O-O-O-O-O Timeline Bar -->
+            <div class="relative w-full bg-slate-50/70 border-t border-slate-100 py-3.5 overflow-hidden">
+                <!-- Center indicator pointer -->
+                <div class="pointer-events-none absolute inset-x-0 top-1 flex justify-center">
+                    <div class="w-1.5 h-1.5 rounded-full bg-blue-600"></div>
+                </div>
+
+                <!-- Scrollable Timeline Track -->
+                <div id="timeline-scroll" class="w-full overflow-x-auto no-scrollbar flex items-center scroll-smooth">
+                    <div id="timeline-track" class="flex items-center">
+                        <!-- Dynamically populated O-O-O nodes with 50vw side spacers -->
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Question Workspace -->
+        <main class="flex-1 flex flex-col justify-between max-w-2xl w-full mx-auto px-4 py-6 sm:py-10">
+            <div id="question-container" class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 sm:p-8">
+                <!-- Question Type Badge -->
+                <div class="mb-4">
+                    <span id="q-type-badge" class="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-600">
+                        Trắc nghiệm
+                    </span>
+                </div>
+
+                <!-- Dynamic Question Content -->
+                <div id="q-body"></div>
+            </div>
+
+            <!-- Bottom Navigation Controls -->
+            <div class="mt-6 flex items-center justify-between gap-3">
+                <button id="btn-prev" class="px-5 py-3.5 rounded-2xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-medium text-sm transition-colors disabled:opacity-40 disabled:pointer-events-none cursor-pointer">
+                    ← Trước
+                </button>
+
+                <button id="btn-next" class="flex-1 sm:flex-none sm:min-w-[180px] px-6 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-sm transition-all cursor-pointer">
+                    Tiếp theo →
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== 3. SUBMIT CONFIRMATION MODAL ==================== -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 shadow-xl border border-slate-100 text-center">
+            <h3 class="text-xl font-bold text-slate-900 mb-2">Nộp bài thi?</h3>
+            <p id="confirm-modal-text" class="text-sm text-slate-500 mb-6">
+                Bạn có chắc chắn muốn kết thúc bài thi và chấm điểm ngay bây giờ?
+            </p>
+            <div class="flex gap-3">
+                <button id="btn-cancel-submit" class="flex-1 py-3 px-4 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 cursor-pointer">
+                    Làm tiếp
+                </button>
+                <button id="btn-confirm-submit" class="flex-1 py-3 px-4 rounded-xl bg-blue-600 text-white font-semibold text-sm hover:bg-blue-700 cursor-pointer">
+                    Nộp bài
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 4. RESULT & REVIEW SCREEN ==================== -->
+    <div id="result-screen" class="hidden flex-1 max-w-2xl w-full mx-auto px-4 py-8 sm:py-12">
+        <!-- Score Card -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-8 text-center mb-8">
+            <div id="result-subtitle" class="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">
+                Hoàn thành bài thi
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mb-4">Kết quả của bạn</h2>
+
+            <div class="inline-flex items-baseline justify-center gap-1.5 my-2">
+                <span id="final-score" class="text-5xl sm:text-6xl font-extrabold text-blue-600 tracking-tight">0</span>
+                <span id="max-score" class="text-xl sm:text-2xl font-semibold text-slate-400">/ 150</span>
+            </div>
+
+            <div class="flex justify-center gap-6 mt-5 pt-5 border-t border-slate-100 text-sm">
+                <div>
+                    <span class="text-slate-400">Số câu đúng:</span>
+                    <span id="correct-count" class="font-bold text-emerald-600 ml-1">0</span>
+                </div>
+                <div>
+                    <span class="text-slate-400">Số câu sai:</span>
+                    <span id="wrong-count" class="font-bold text-rose-600 ml-1">0</span>
+                </div>
+            </div>
+
+            <button id="btn-retry" class="mt-7 inline-flex items-center justify-center px-8 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition-colors cursor-pointer">
+                Thi lại
+            </button>
+        </div>
+
+        <!-- Wrong Questions Review Section -->
+        <div id="wrong-section">
+            <h3 class="text-lg font-bold text-slate-800 mb-4 px-1">
+                Các câu làm sai hoặc chưa trả lời
+            </h3>
+            <div id="wrong-list" class="space-y-4">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <script src="../../favicon.js"></script>
+    <script>
+        const QUESTIONS=[{"id":1,"type":"mcq","prompt":"A bike shop charges £3 to unlock a bike and £2 for each hour of use. Which expression gives the cost in pounds for h whole hours?","options":["3 + 2h","5h","3 + h","3h + 2"],"answer":"3 + 2h"},{"id":2,"type":"mcq","prompt":"A museum writes the price of a group visit as 40 + 6c pounds, where c is the number of children. What does the 6 stand for?","options":["The number of children admitted free","The fixed charge for the group","The total paid by six children","The cost for each child"],"answer":"The cost for each child"},{"id":3,"type":"mcq","prompt":"A canoe costs $8 to collect and $4 for each hour on the lake. If a family keeps it for one extra hour, how many extra dollars will it pay?","options":["4","8","12","16"],"answer":"4"},{"id":4,"type":"mcq","prompt":"A shop takes 20% off a hire fee of $30. A refundable deposit of $10 must still be paid in full. Which calculation wrongly discounts the deposit as well?","options":["0.8 x 30 + 10","0.8 x (30 + 10)","30 - 6 + 10","30 + 10 - 0.2 x 30"],"answer":"0.8 x (30 + 10)"},{"id":5,"type":"mcq","prompt":"A tank holds 32 litres of water. Water flows out through a tap at 3 litres per minute. How many litres remain after four minutes?","options":["12","20","24","29"],"answer":"20"},{"id":6,"type":"complete_word","prompt":"Complete the word: A sensor adds 2 degrees to each raw reading. For raw readings of 5 and 8, the Red column shows 3 and 6, while the G_ld column shows 7 and 10.","hint":"The name of the column showing the corrected readings.","template":"G_ld","answer":"Gold"},{"id":7,"type":"mcq","prompt":"A reading club gives three bonus points for every complete pair of books finished that week. Who earns no bonus points?","options":["Lin, who finishes one book","Ben, who finishes three books","Mai, who finishes two books","Kim, who finishes four books"],"answer":"Lin, who finishes one book"},{"id":8,"type":"mcq","prompt":"There are r rows of seats with 12 seats in each row. Jo says, \"12r is the number of seats in one row.\" Which correction is accurate?","options":["12r counts all the seats in the r rows.","12 means the number of rows in the hall.","r means the number of seats in one row.","12r counts all the rows of 12 seats."],"answer":"12r counts all the seats in the r rows."},{"id":9,"type":"mcq","prompt":"A painter mixes three spoonfuls of yellow paint for every two of blue. Which label gives the ratio in the order blue to yellow?","options":["2:5","3:2","3:5","2:3"],"answer":"2:3"},{"id":10,"type":"mcq","prompt":"A sample curtain needs 84 cm of ribbon along one edge. A smaller curtain has an edge half as long and uses the same kind of trim. How many centimetres of ribbon does it need?","options":["21","42","84","168"],"answer":"42"},{"id":11,"type":"mcq","prompt":"Three of the twelve seeds in a sample are red. Which packet has the same share of red seeds?","options":["6 red out of 18","4 red out of 12","5 red out of 20","3 red out of 9"],"answer":"5 red out of 20"},{"id":12,"type":"mcq","prompt":"Nora adds only water to a glass of fruit drink. Why does the fruit flavour become weaker?","options":["Both fruit juice and water increase in the same ratio.","The same amount of fruit juice is spread through more liquid.","The amount of fruit juice falls while the total stays the same.","The extra water reduces the total volume of the drink."],"answer":"The same amount of fruit juice is spread through more liquid."},{"id":13,"type":"mcq","prompt":"A jacket marked $64 is sold at one quarter off its marked price. What is its sale price in dollars?","options":["16","40","48","60"],"answer":"48"},{"id":14,"type":"mcq","prompt":"In a class vote, 45% chose a garden project and 35% chose a book project. Each pupil could choose at most one. What percentage chose neither?","options":["20%","10%","80%","65%"],"answer":"20%"},{"id":15,"type":"mcq","prompt":"A library asks a club to increase its collection of 50 books by 10%. What should the club do?","options":["Add 5 books and keep the original 50.","Add 10 books to the original 50.","Keep 5 books and give away 45.","Keep 10 books and give away 40."],"answer":"Add 5 books and keep the original 50."},{"id":16,"type":"mcq","prompt":"In Elm class, 8 of 16 pupils cycle to school. In Oak class, 9 of 24 cycle. Which comparison is correct?","options":["Oak has the larger share because nine is greater than eight.","Elm has the larger share of cyclists.","Exactly half of each class cycles.","Exactly one third of each class cycles."],"answer":"Elm has the larger share of cyclists."},{"id":17,"type":"mcq","prompt":"A class needs one empty jug for 850 ml of water. Which is the smallest of these jugs that can hold it all?","options":["0.75 litre","0.9 litre","1.2 litres","0.8 litre"],"answer":"0.9 litre"},{"id":18,"type":"complete_word","prompt":"Complete the word: A costume maker needs two strips of cloth, each 70 cm long. The Blue roll is 150 cm long with 8 cm damaged, and the Green roll is 145 cm long with 4 cm damaged. The Gr__n roll leaves less good cloth unused.","hint":"The colour of the roll that leaves only 1 cm of good cloth unused.","template":"Gr__n","answer":"Green"},{"id":19,"type":"complete_word","prompt":"Complete the word: Mai wants to measure a narrow display board about 42 cm wide to the nearest millimetre without moving her ruler. She should use the P_ne ruler (45 cm long with marks every 1 mm).","hint":"The name of the 45 cm ruler with 1 mm markings.","template":"P_ne","answer":"Pine"},{"id":20,"type":"mcq","prompt":"Two sheets are 1.2 mm and 1.4 mm thick. Which scale has fine enough marks to read both values directly?","options":["Marks every 0.1 mm","Marks every 1 mm","Marks every 2 mm","Marks every 0.5 mm"],"answer":"Marks every 0.1 mm"},{"id":21,"type":"mcq","prompt":"A bus arrives at 09:18. Walking to the next stop takes six minutes. Which is the earliest bus the passenger can catch there?","options":["09:20","09:23","09:32","09:25"],"answer":"09:25"},{"id":22,"type":"mcq","prompt":"A belt carries parcels 6 metres per minute at a steady speed. How far does one parcel move in two minutes?","options":["12 metres","6 metres","3 metres","18 metres"],"answer":"12 metres"},{"id":23,"type":"mcq","prompt":"A tracker records total distance at 10:00, 10:05, 10:10 and 10:15 as 0, 400, 400 and 700 metres. During which interval did the walker stay still?","options":["10:10-10:15","10:05-10:10","10:00-10:05","10:00-10:10"],"answer":"10:05-10:10"},{"id":24,"type":"mcq","prompt":"A stall opens at 13:40 and stays open for 50 minutes. At what time does it close using the 24-hour clock?","options":["14:10","14:20","14:30","14:50"],"answer":"14:30"},{"id":25,"type":"mcq","prompt":"A four-sided frame has both pairs of opposite sides parallel. Its corners need not be right angles. Which name applies to every such frame?","options":["Rhombus","Square","Parallelogram","Rectangle"],"answer":"Parallelogram"},{"id":26,"type":"mcq","prompt":"Two angles share a side and together form a straight line. One measures 65°. How many degrees does the other measure?","options":["25","115","125","295"],"answer":"115"},{"id":27,"type":"mcq","prompt":"A designer draws both diagonals of a rectangle. Which statement holds even when the rectangle is long and narrow?","options":["The diagonals always meet at right angles.","Each diagonal equals the longer side.","The diagonals have equal lengths.","Each diagonal divides a corner into two equal angles."],"answer":"The diagonals have equal lengths."},{"id":28,"type":"mcq","prompt":"A tile is known to be a rhombus. Which extra fact is enough to show that it is a square?","options":["Its diagonals cross at their midpoints.","All four edges have equal length.","One of its corners is a right angle.","Its opposite edges are parallel."],"answer":"One of its corners is a right angle."},{"id":29,"type":"mcq","prompt":"A photo is 10 cm wide and 15 cm tall. Hana wants ribbon exactly around its outside edge. Which measurement should she use?","options":["An area of 150 square centimetres","A perimeter of 50 cm","A length of 25 cm","A width of 10 cm"],"answer":"A perimeter of 50 cm"},{"id":30,"type":"mcq","prompt":"A card measures 10 cm by 6 cm. A square with sides of 3 cm is cut from one corner. How many square centimetres of card remain?","options":["48","51","54","57"],"answer":"51"},{"id":31,"type":"mcq","prompt":"A floor measures 3 m by 2 m. Square tiles have sides of 50 cm. Which layout covers the floor without cutting tiles?","options":["3 rows of 2 tiles","6 rows of 4 tiles","4 rows of 3 tiles","6 rows of 2 tiles"],"answer":"6 rows of 4 tiles"},{"id":32,"type":"mcq","prompt":"A rectangular garden becomes 1 metre longer but keeps the same width. Why does the fence need 2 extra metres?","options":["Both short sides gain 1 metre.","Only one side gains 2 metres.","Both long sides gain 1 metre.","All four sides gain half a metre."],"answer":"Both long sides gain 1 metre."},{"id":33,"type":"mcq","prompt":"A bar chart shows visits to a school library on two days: Thursday has 15 visits and Friday reaches halfway between 20 and 30. How many visits were recorded on Friday?","options":["20","25","30","35"],"answer":"25"},{"id":34,"type":"mcq","prompt":"The garden club records the height of one plant every Friday. It wants to show how growth changes from week to week. Which display best shows the trend?","options":["A list of heights sorted from largest to smallest","A map with a dot for each plant","A line graph with weeks on the horizontal axis","A pie chart with a slice for each leaf"],"answer":"A line graph with weeks on the horizontal axis"},{"id":35,"type":"mcq","prompt":"A line graph shows 10, 13, 21 and 23 visitors at four equally spaced hours. Which section rises fastest?","options":["All three sections rise equally fast.","From the second hour to the third","From the third hour to the fourth","From the first hour to the second"],"answer":"From the second hour to the third"},{"id":36,"type":"mcq","prompt":"The chart has columns labelled paper, glass and metal. Their heights are measured in kilograms. Which title fits?","options":["Number of collection days","Number of pupils collecting each material","Price of recycled items","Mass of materials collected"],"answer":"Mass of materials collected"},{"id":37,"type":"mcq","prompt":"Five pupils borrowed 2, 4, 2, 3 and 2 books last month. Which number of books occurs most often?","options":["2","3","4","5"],"answer":"2"},{"id":38,"type":"mcq","prompt":"The median is the middle value after sorting. Five waiting times, already sorted, are 2, 4, 5, 8 and 11 minutes. What is the median in minutes?","options":["4","5","6","8"],"answer":"5"},{"id":39,"type":"mcq","prompt":"The mean of four scores is 6. A fifth score of 9 is added. Why must the new mean be greater than 6?","options":["The added score is above the old mean.","Every extra score increases a mean.","The number of scores is now odd.","The lowest score must have changed."],"answer":"The added score is above the old mean."},{"id":40,"type":"mcq","prompt":"Which lunch survey invites an answer without suggesting what pupils should choose?","options":["Which lunch would you prefer: soup, rice or another dish?","Wouldn't you prefer our delicious soup to rice?","Why is rice a better lunch than soup?","Which soup should replace rice at lunch?"],"answer":"Which lunch would you prefer: soup, rice or another dish?"},{"id":41,"type":"mcq","prompt":"A bag holds only red and blue counters of the same size. Which contents make the two colours equally likely on a random draw?","options":["4 red and 2 blue","4 red and 4 blue","2 red and 4 blue","1 red and 4 blue"],"answer":"4 red and 4 blue"},{"id":42,"type":"mcq","prompt":"A spinner has eight equal sections labelled A, B, A, C, A, B, D and C. How many sections give the result A?","options":["1","2","3","4"],"answer":"3"},{"id":43,"type":"mcq","prompt":"A fair coin showed heads on seven of ten tosses. What does this tell Lee about the next toss?","options":["Either result is still possible.","Tails must come next to balance the totals.","Heads is now certain.","Exactly seven of the next ten will be heads."],"answer":"Either result is still possible."},{"id":44,"type":"mcq","prompt":"Cards in a box are numbered 2, 4, 6 and 8. Which event is certain when one is drawn?","options":["The number is even.","The number is a multiple of 4.","The number is less than 6.","The number is greater than 4."],"answer":"The number is even."},{"id":45,"type":"mcq","prompt":"A shelf is 73 cm wide. Boxes are placed side by side, each using exactly 12 cm of width. What is the greatest number that fit?","options":["5","6","7","8"],"answer":"6"},{"id":46,"type":"mcq","prompt":"A class has £25 to spend, including delivery. Which order stays within budget?","options":["£21 for supplies plus £4 delivery","£24 for supplies plus £2 delivery","£23 for supplies plus £3 delivery","£25 for supplies plus £1 delivery"],"answer":"£21 for supplies plus £4 delivery"},{"id":47,"type":"mcq","prompt":"A lift can carry at most 300 kg, including exactly 300 kg. If m is the mass in kilograms, which rule matches the sign?","options":["m < 300","m > 300","m <= 300","m >= 300"],"answer":"m <= 300"},{"id":48,"type":"mcq","prompt":"The chess club runs from 15:10 to 15:50 and the art club from 15:35 to 16:15. At which time are both clubs in session?","options":["16:05","15:40","15:25","15:55"],"answer":"15:40"},{"id":49,"type":"complete_word","prompt":"Complete the word: An airway guide lists the path as windpipe -> br_nchi -> smaller tubes.","hint":"The two main branches into which the windpipe divides before entering the lungs.","template":"br_nchi","answer":"bronchi"},{"id":50,"type":"mcq","prompt":"Air sacs in the lungs lie beside tiny blood vessels. The wall between the air and the blood is extremely thin. How does this help?","options":["Air can push the vessels away from the lungs.","The sacs can store food for longer.","Blood can flow directly into the air sacs.","Gases have a short distance to cross."],"answer":"Gases have a short distance to cross."},{"id":51,"type":"mcq","prompt":"Linh counts 15 breaths in one minute while sitting and 26 in one minute just after climbing stairs. Which statement follows from her count?","options":["She took fewer breaths after climbing.","Each breath after climbing held exactly twice as much air.","Her sitting rate was 26 breaths per minute.","She breathed faster just after climbing."],"answer":"She breathed faster just after climbing."},{"id":52,"type":"complete_word","prompt":"Complete the word: During gas exchange at an air sac, ox_g_n moves from the air sac into the blood for respiration.","hint":"The gas taken into the blood from the air for respiration.","template":"ox_g_n","answer":"oxygen"},{"id":53,"type":"mcq","prompt":"A blood sample contains red cells carrying oxygen. Which delivery is part of their job?","options":["From a sweat gland to the surface of the skin","From the lungs to working muscles","From the kidneys to the bladder with urine","From the mouth to the stomach with food"],"answer":"From the lungs to working muscles"},{"id":54,"type":"mcq","prompt":"After you swallow, food passes from your mouth through your throat, down your oesophagus and into your stomach. Which option puts the mouth, oesophagus and stomach in the order the food reaches them?","options":["Mouth -> oesophagus -> stomach","Oesophagus -> mouth -> stomach","Stomach -> oesophagus -> mouth","Mouth -> stomach -> oesophagus"],"answer":"Mouth -> oesophagus -> stomach"},{"id":55,"type":"mcq","prompt":"A pupil bites a carrot and chews it before swallowing. Which change is caused directly by the teeth?","options":["One large piece becomes many smaller pieces.","The carrot passes into the blood.","All the carrot's starch turns into sugar.","The carrot's water becomes gas."],"answer":"One large piece becomes many smaller pieces."},{"id":56,"type":"mcq","prompt":"Digestion breaks food down. Absorption moves the products into the body. Which observation shows absorption in the small intestine?","options":["A piece of food is crushed between teeth.","A long food molecule splits into smaller ones.","Food is mixed with digestive juices.","Small nutrient molecules pass through its wall into the blood."],"answer":"Small nutrient molecules pass through its wall into the blood."},{"id":57,"type":"complete_word","prompt":"Complete the word: In the food chain grass -> r_bb_t -> fox, this herbivore gets energy directly from the grass.","hint":"A small long-eared mammal that eats grass.","template":"r_bb_t","answer":"rabbit"},{"id":58,"type":"mcq","prompt":"Fungi grow on a fallen log. Over time the wood breaks down and nutrients return to the soil. Which role do the fungi play?","options":["Seed producers","Leaf eaters","Decomposers","Pollinators"],"answer":"Decomposers"},{"id":59,"type":"mcq","prompt":"A pond notebook lists algae, dragonflies, water temperature and reeds. Which entry describes a non-living environmental factor?","options":["Reeds","Dragonflies","Water temperature","Algae"],"answer":"Water temperature"},{"id":60,"type":"mcq","prompt":"Imagine a small animal that nests in dry cracks but feeds on insects beside water. Which site offers both things it needs?","options":["A dry field with cracks but no insects","A smooth wet wall below the surface of a pond","A rocky bank with dry gaps above a stream full of insects","An open stretch of deep water with insects but no bank"],"answer":"A rocky bank with dry gaps above a stream full of insects"},{"id":61,"type":"mcq","prompt":"A pupil dries the outside of a cold, sealed bottle and sets it on a dry table. New drops form all around the bottle. Which explanation best accounts for them?","options":["Water from inside the bottle leaks through the closed cap and runs down.","Moisture left on the table spreads upwards over the sides.","Water vapour in the room cools against the bottle and becomes liquid.","Liquid left on the outside before drying collects into larger drops."],"answer":"Water vapour in the room cools against the bottle and becomes liquid."},{"id":62,"type":"complete_word","prompt":"Complete the word: When pure ice and water are gently warmed at 0 °C and the mass of liquid water increases from 40 g to 55 g, m_lt_ng accounts for the extra liquid.","hint":"The change of state from a solid to a liquid.","template":"m_lt_ng","answer":"melting"},{"id":63,"type":"mcq","prompt":"A shallow dish of water stands at 22 °C for a day. No water spills, yet the level falls. Which process explains the change?","options":["Water changes into a different liquid that takes up no space.","All the water freezes before it leaves the dish.","The water must reach boiling point for the level to fall.","Water evaporates at the surface below its boiling point."],"answer":"Water evaporates at the surface below its boiling point."},{"id":64,"type":"mcq","prompt":"One note describes invisible water in the air. Another describes tiny drops on grass at dawn. How do their states differ?","options":["Both are gas because both came from the air.","Both are solid because the grass feels cool.","The first is liquid and the drops are solid.","The first is gas and the drops are liquid."],"answer":"The first is gas and the drops are liquid."},{"id":65,"type":"mcq","prompt":"A student pours sand mixed with water through filter paper. Which result would show that the filter separated the sand?","options":["Both sand and water pass through together.","The sand dissolves and disappears before filtering.","Sand stays on the paper while water passes through.","Only the water stays on the paper."],"answer":"Sand stays on the paper while water passes through."},{"id":66,"type":"complete_word","prompt":"Complete the word: A solute is the substance dissolved in a solution. When a cook stirs s_g_r into water until the crystals disappear, it is the solute.","hint":"The sweet crystal substance dissolved in the water.","template":"s_g_r","answer":"sugar"},{"id":67,"type":"mcq","prompt":"A cook wants to recover solid salt from a bowl of salty water. Which change will leave salt crystals in the bowl?","options":["Let the water evaporate.","Add more fresh water.","Pour it through a coarse sieve.","Stir until the liquid is clear."],"answer":"Let the water evaporate."},{"id":68,"type":"mcq","prompt":"Sweet water still tastes sweet after it passes through ordinary filter paper. Why?","options":["The paper changes fresh water into sugar.","Only sweet water can pass through any filter.","Sugar becomes insoluble when it touches paper.","Dissolved sugar travels through the filter with the water."],"answer":"Dissolved sugar travels through the filter with the water."},{"id":69,"type":"mcq","prompt":"A sheet is cut into strips for weaving. Which statement best describes this change?","options":["The strips have lost all the properties of paper.","The paper changes from solid to liquid at the cut edges.","The shape changes and the material is still paper.","Cutting creates a new substance inside each strip."],"answer":"The shape changes and the material is still paper."},{"id":70,"type":"mcq","prompt":"An iron hook is left in damp air. Which observation gives evidence of a chemical change at its surface?","options":["The hook casts a longer shadow in the afternoon.","A reddish-brown layer forms on the iron.","Water drops roll down the hook.","The hook swings when the door opens."],"answer":"A reddish-brown layer forms on the iron."},{"id":71,"type":"mcq","prompt":"Two liquids are mixed inside a sealed bag. A balance reads 82 g before mixing and 82 g afterwards, although bubbles appear. Which conclusion matches the readings?","options":["The bag lost exactly the mass of its bubbles.","The gas produced had no mass.","No change took place inside the bag.","The total measured mass stayed the same."],"answer":"The total measured mass stayed the same."},{"id":72,"type":"mcq","prompt":"Bubbles form as pure water boils. A pupil says the bubbles prove a new substance has formed. What is the best reply?","options":["All bubbles in boiling water must be oxygen.","Boiling water cannot produce a gas.","Any bubble in any liquid proves a new substance.","The bubbles can be water vapour, so they do not prove that claim."],"answer":"The bubbles can be water vapour, so they do not prove that claim."},{"id":73,"type":"mcq","prompt":"Two solid blocks each have a volume of 10 cm³. Block P has a mass of 20 g and block Q has a mass of 30 g. Which is denser, and why?","options":["P, because dividing by a smaller mass gives a larger number.","P, because it has less mass in the same volume.","Q, because it has more mass in the same volume.","Neither, because their volumes are equal."],"answer":"Q, because it has more mass in the same volume."},{"id":74,"type":"mcq","prompt":"A measuring cylinder shows 45 ml of water. After a stone is completely under water, the level reads 58 ml. Nothing spills. What is the stone's volume in millilitres?","options":["13","45","58","103"],"answer":"13"},{"id":75,"type":"mcq","prompt":"A lab sheet lists mass in grams (g) and volume in cubic centimetres (cm³). Density is mass divided by volume. Which unit expresses density using these symbols?","options":["g/cm³","cm³/g","g x cm³","g - cm³"],"answer":"g/cm³"},{"id":76,"type":"mcq","prompt":"A sample has a measured density of 2.7 g/cm³. A reference card gives aluminium 2.7, iron 7.9, copper 8.9 and lead 11.3, all in g/cm³. Which material matches the sample best?","options":["Iron","Lead","Copper","Aluminium"],"answer":"Aluminium"},{"id":77,"type":"mcq","prompt":"A camping table sinks into soft ground. Why might wide pads under its feet help if the load stays the same?","options":["They increase the downward force on each foot.","They place the whole load on a smaller area.","They remove the table's mass from the ground.","They spread the same force over more ground."],"answer":"They spread the same force over more ground."},{"id":78,"type":"mcq","prompt":"Holes are marked on the side of an open tank at 2, 5, 8 and 12 cm below the water surface. At which mark is water pressure greatest?","options":["2 cm below the surface","12 cm below the surface","8 cm below the surface","5 cm below the surface"],"answer":"12 cm below the surface"},{"id":79,"type":"mcq","prompt":"A class tests how shoe area affects the depth of a print in the same soft clay. What must stay the same when the sole area is changed?","options":["The depth of the resulting print","The area of the sole","The shape of every recorded outline","The downward force on the shoe"],"answer":"The downward force on the shoe"},{"id":80,"type":"mcq","prompt":"A pin has a wide head and a narrow point. For the same pushing force, which feature helps its point enter cork?","options":["The small contact area gives high pressure.","The wide head makes the point touch a larger area.","The small contact area reduces all pressure.","The wide head makes the point weigh less."],"answer":"The small contact area gives high pressure."},{"id":81,"type":"complete_word","prompt":"Complete the word: A seesaw board rests on a fixed support and turns around it. A builder labels its ends West and East and its support P_st, which is the pivot.","hint":"The label given to the fixed support acting as the pivot.","template":"P_st","answer":"Post"},{"id":82,"type":"mcq","prompt":"You push a door at right angles to its surface. Where should you apply the same force to turn it most easily?","options":["A quarter of the way from the hinges to the far edge","At the edge farthest from the hinges","Halfway between the hinges and the far edge","Just beside a hinge"],"answer":"At the edge farthest from the hinges"},{"id":83,"type":"mcq","prompt":"A small object is initially at rest. Only two forces act on it along one straight line. Which pair will keep it at rest?","options":["3 N east and 3 N west","4 N east and 3 N west","2 N west and 2 N west","3 N east and 2 N west"],"answer":"3 N east and 3 N west"},{"id":84,"type":"complete_word","prompt":"Complete the word: A lid opener turns about a pivot. For the same sideways force, grip the handle f_rth_r from the pivot to get a greater turning effect.","hint":"At a greater distance from the pivot.","template":"f_rth_r","answer":"farther"},{"id":85,"type":"mcq","prompt":"The bowl of a metal spoon sits in hot soup. Its handle warms up although soup never touches the handle. How does heat travel along the spoon?","options":["By the handle changing into hot water","By conduction through the metal","By movement of soup up the handle","By evaporation of the metal"],"answer":"By conduction through the metal"},{"id":86,"type":"mcq","prompt":"Warm water rises from the bottom of a pan while cooler water moves down to take its place. Which term describes heat transfer by this moving water?","options":["Freezing","Convection","Conduction through a stationary solid","Reflection"],"answer":"Convection"},{"id":87,"type":"mcq","prompt":"Energy from the Sun crosses nearly empty space before reaching Earth. Which process can carry it across that space?","options":["Circulation of warm air","Convection in water","Radiation","Conduction through rock"],"answer":"Radiation"},{"id":88,"type":"mcq","prompt":"Two identical cups start at 70 °C in the same room. After ten minutes, the cup wrapped in wool is at 61 °C and the one wrapped in paper is at 54 °C. Which conclusion fits this test?","options":["The wool wrap kept more heat in under these conditions.","The paper wrap kept more heat in under these conditions.","Both wraps caused the same fall in temperature.","The wool produced all the heat in its cup."],"answer":"The wool wrap kept more heat in under these conditions."},{"id":89,"type":"mcq","prompt":"A battery, a switch and a lamp form one loop. The lamp is on. Which change breaks the only path for current?","options":["Moving the complete circuit to another shelf","Opening the switch","Closing the already closed switch","Turning the connected lamp to face the wall"],"answer":"Opening the switch"},{"id":90,"type":"complete_word","prompt":"Complete the word: A tester has one gap. With a dry wooden strip across it, the lamp stays off. With c_pp_r across it, the lamp lights.","hint":"A reddish-brown metal that conducts electricity.","template":"c_pp_r","answer":"copper"},{"id":91,"type":"mcq","prompt":"A circuit key labels the energy source B, the lamp L, a connecting wire W and the part that opens or closes the path K. Which label belongs to the control switch?","options":["K","B","W","L"],"answer":"K"},{"id":92,"type":"mcq","prompt":"In a parallel circuit with a main switch (Switch 3) and two branch switches—Switch 1 on the desk lamp branch and Switch 2 on the shelf lamp branch—all three switches are closed. Which single action turns off the desk lamp and leaves the shelf lamp on?","options":["Open switch 3.","Open switch 2.","Open switch 1.","Disconnect the battery."],"answer":"Open switch 1."},{"id":93,"type":"mcq","prompt":"Two students compare how fast the same mass of sugar dissolves in warm and cool water. Which arrangement gives a fairer test of temperature?","options":["Double the water volume only in the warm cup.","Use powdered sugar only in the cool water.","Stir only the warm water and compare the times.","Use equal amounts of water and stir both at the same rate."],"answer":"Use equal amounts of water and stir both at the same rate."},{"id":94,"type":"mcq","prompt":"Three trials measure how much water a cloth holds. The log says a cup spilled during trial 2 before the remaining water was measured. Which trial should be repeated first?","options":["Trial 1, because the first result is always wrong.","Trial 3, because the final result is always highest.","All three, because cloth cannot hold water.","Trial 2, because water was lost for another reason."],"answer":"Trial 2, because water was lost for another reason."},{"id":95,"type":"mcq","prompt":"One ball is dropped from the same height three times on each floor. It bounces higher on wood in all three trials than on carpet. Which conclusion stays within the evidence?","options":["This ball bounced higher on wood in these trials.","Every ball will bounce higher on every wooden floor.","The ball gained mass whenever it touched wood.","Carpet always stops a ball on its first bounce."],"answer":"This ball bounced higher on wood in these trials."},{"id":96,"type":"mcq","prompt":"A class moves one plant into dimmer light and leaves a similar plant in its usual light. Both receive the same water. Why keep the second plant?","options":["It guarantees that both plants will grow equally fast.","It ensures water has no effect on any plant.","It gives a comparison for judging the effect of the light change.","It replaces the need to record either plant's growth."],"answer":"It gives a comparison for judging the effect of the light change."},{"id":97,"type":"mcq","prompt":"A mill guide says that cotton fibres were spun into thread, which was then woven. Which order should appear on a display shelf?","options":["Thread, raw cotton, cloth","Cloth, thread, raw cotton","Raw cotton, cloth, thread","Raw cotton, thread, cloth"],"answer":"Raw cotton, thread, cloth"},{"id":98,"type":"mcq","prompt":"A water-powered spinning machine twisted loose cotton fibres into long threads. Which job did it take over from a hand spinner?","options":["Sewing cloth into shirts","Weaving thread into cloth","Printing patterns on cloth","Making thread from fibres"],"answer":"Making thread from fibres"},{"id":99,"type":"mcq","prompt":"One exhibit panel describes families spinning at home. A later panel describes workers running many machines in one mill. What change do the panels show?","options":["Families stopped using thread to make cloth.","More spinning took place in a shared workplace.","Spinning moved from mills back into kitchens.","Workers began growing cotton inside the mill."],"answer":"More spinning took place in a shared workplace."},{"id":100,"type":"mcq","prompt":"In a model workshop, Ada prepares cotton, Ben spins it, and Cal weaves the thread Ben supplies. Which detail best shows that the jobs depend on each other?","options":["There are three names on the workshop list.","The weaver needs the spinner's thread.","The workshop has a door and windows.","The workers are called by different names."],"answer":"The weaver needs the spinner's thread."},{"id":101,"type":"mcq","prompt":"Imagine a display of household jars near Hoi An. One card says the jars are fired clay, and another links their production to Thanh Ha. Which craft supplied the jars?","options":["Silk weaving","Pottery","Carpentry","Metal casting"],"answer":"Pottery"},{"id":102,"type":"complete_word","prompt":"Complete the word: An exhibit identifies Kim Bong as a village where workers shaped timber into useful objects through c_rp_ntry.","hint":"The craft of shaping and building objects from wood.","template":"c_rp_ntry","answer":"carpentry"},{"id":103,"type":"mcq","prompt":"Two labels about life around Hoi An mention bowls made at Thanh Ha and vegetables grown at Tra Que. How could the villages support a household meal in different ways?","options":["Both supplied pottery made from local clay.","Both supplied the same vegetables in different seasons.","One supplied wood and the other built boats.","One supplied vessels and the other supplied food."],"answer":"One supplied vessels and the other supplied food."},{"id":104,"type":"mcq","prompt":"Two notes about villages near Hoi An in the early 1500s mention pots made in Thanh Ha and woodwork made in Kim Bong. What can a historian reasonably conclude from the two notes together?","options":["Both villages depended on the same craft.","Different villages developed different craft skills.","Most families bought their pots from outside the area.","The woodworkers began trading before the potters did."],"answer":"Different villages developed different craft skills."},{"id":105,"type":"mcq","prompt":"A merchant's list records pottery arriving at Hoi An from Guangdong. A heritage record also describes pottery production in Thanh Ha. What should a curator check before calling a jar found at the port locally made?","options":["Whether the port had room to store more than one jar","Whether any ships ever carried pottery to Hoi An","Evidence of where that particular jar was produced","Whether tea also appears on the merchant's list"],"answer":"Evidence of where that particular jar was produced"},{"id":106,"type":"complete_word","prompt":"Complete the word: A 1695 merchant's list of goods reaching Hoi An mentions tea and pottery from Gu_ngd_ng.","hint":"A southern Chinese province that exported tea and pottery to Hoi An.","template":"Gu_ngd_ng","answer":"Guangdong"},{"id":107,"type":"mcq","prompt":"A 1695 account of goods reaching Hoi An mentions red wood from Siam for dyeing and a material from Cambodia used for artists' colours. Which claim do the two entries support?","options":["All paint used in Hoi An came from Siam.","The red wood and the artists' material were the same substance.","More than one region supplied materials for making colours.","The two regions supplied equal amounts of dye."],"answer":"More than one region supplied materials for making colours."},{"id":108,"type":"mcq","prompt":"Accounts of Hoi An in the 1600s and 1700s describe some merchants living there and trading ships calling at the port. Which summary uses both details?","options":["Every sailor who called there settled in the town.","All merchants lived on ships throughout the year.","The port was used only by people who lived nearby.","Trade involved residents as well as visiting ships."],"answer":"Trade involved residents as well as visiting ships."},{"id":109,"type":"mcq","prompt":"Cotton workers in noisy Manchester mills sometimes used gestures and watched each other's lips. What problem did those actions help solve?","options":["Cotton thread could not be handled by hand.","The machines required silence to keep running.","Poor light made movement impossible to see.","Machinery made speech hard to hear."],"answer":"Machinery made speech hard to hear."},{"id":110,"type":"mcq","prompt":"In his memories of mill work in the 1890s, Samuel Hird described a hot spinning room and workers who needed a drink. Which part of his account is most useful to a display about heat at work?","options":["The workers' thirst in the spinning room","The type of thread being spun","The date of the later museum display","The year the worker entered the trade"],"answer":"The workers' thirst in the spinning room"},{"id":111,"type":"mcq","prompt":"A museum makes two practice labels. One describes a loom's wooden frame. The other is an imagined worker's note. Which sentence belongs to the note as a personal experience?","options":["The museum holds a loom in its collection.","I found the room louder after the second loom started.","The frame is made from four wooden posts.","The label gives the loom's width in centimetres."],"answer":"I found the room louder after the second loom started."},{"id":112,"type":"mcq","prompt":"A diary entry was written during a mill shift. Another worker described a similar shift in an interview fifty years later. Why record both the date of the work and the date of the interview?","options":["To prove the later speaker never worked in a mill","To distinguish a memory from a note made at the time","To show that both shifts took place on the same day","To replace the workers' accounts with the dates alone"],"answer":"To distinguish a memory from a note made at the time"},{"id":113,"type":"complete_word","prompt":"Complete the word: On a Jacquard loom, holes in a set of stiff cards guided the pattern. Each piece is called a punched c_rd.","hint":"A stiff piece of paper or pasteboard with holes punched in it.","template":"c_rd","answer":"card"},{"id":114,"type":"mcq","prompt":"Which source would best help a historian identify the pattern actually woven into a surviving cloth sample?","options":["A list of workers entering the mill one morning","A close photograph of that sample's woven surface","An empty box that once held sewing needles","A receipt for oil used by the factory"],"answer":"A close photograph of that sample's woven surface"},{"id":115,"type":"mcq","prompt":"An imaginary workshop record names Rosa beside \"drew the leaf pattern\" and Hal beside \"ran the loom\". Which museum caption gives both people the right credit?","options":["Design by Rosa, weaving by Hal","Design and weaving by Hal alone","Design and weaving by Rosa alone","Design by Hal, weaving by Rosa"],"answer":"Design by Rosa, weaving by Hal"},{"id":116,"type":"mcq","prompt":"A loom reads punched cards in order. A worker uses the same cards in the same order with the same thread arrangement. What can this help the worker do?","options":["Repeat the woven pattern","Identify the person who bought the cloth","Change cotton into wool","Date the cloth without any records"],"answer":"Repeat the woven pattern"},{"id":117,"type":"mcq","prompt":"An old printing block has a small chip in a raised line. What might help a curator link several prints to that block?","options":["Different dates written on the backs of the prints","A different missing line on each sheet","The fact that all the sheets are rectangular","A gap at the matching point of the line on each print"],"answer":"A gap at the matching point of the line on each print"},{"id":118,"type":"mcq","prompt":"A historian wants evidence that a particular print showed daily work. Which source would help most?","options":["A count of empty frames in the storeroom","A floor plan showing where the shop stands","A modern list of ticket prices at the gallery","The print itself, showing people at their tasks"],"answer":"The print itself, showing people at their tasks"},{"id":119,"type":"mcq","prompt":"A family record says a grandmother kept a set of woodblocks. Her notebook also describes teaching her daughter how to use them. Which evidence points most clearly to the passing on of a skill?","options":["The width of the cupboard holding the blocks","The number of pages in the notebook","The note about teaching the daughter to print","The shelf where the blocks were stored"],"answer":"The note about teaching the daughter to print"},{"id":120,"type":"mcq","prompt":"An example catalogue says \"Design recorded in 1912. This impression printed in 1980.\" Which date should label the making of this particular paper print?","options":["1980, when this impression was made","1980, because the design must have been invented then","1912, when the design was recorded","1912, because every impression dates from the first record"],"answer":"1980, when this impression was made"},{"id":121,"type":"mcq","prompt":"A museum label says the dark pieces of a jar survived and the pale sections were added to show its outline. Which description is accurate?","options":["The whole jar survived exactly as displayed.","The dark pieces are original and the pale sections are reconstructed.","The pale sections are original and the dark pieces are reconstructed.","The whole jar was made recently without any surviving pieces."],"answer":"The dark pieces are original and the pale sections are reconstructed."},{"id":122,"type":"mcq","prompt":"Only the rim of a clay vessel survives. Which claim can its shape support most directly?","options":["The year in which it was sold","An estimate of the shape of its opening","The exact meal last cooked in it","The name of the person who owned it"],"answer":"An estimate of the shape of its opening"},{"id":123,"type":"mcq","prompt":"In a practice exhibit, one pot has soot underneath. Another has no soot but has scratches inside. Which is the most cautious interpretation?","options":["Both pots were certainly used by the same cook.","The soot is consistent with the first pot having stood over a fire.","The lack of soot proves the second pot was never heated.","The scratched pot must be older than the sooty one."],"answer":"The soot is consistent with the first pot having stood over a fire."},{"id":124,"type":"mcq","prompt":"A museum record reads \"Found at: Willow Yard. On display at: River Hall.\" Where was the pottery fragment discovered?","options":["Willow Yard","River Hall","Mill Street","Kim Bong"],"answer":"Willow Yard"},{"id":125,"type":"mcq","prompt":"An example photo label reads \"Market scene taken in 1932. Copies printed in 1960 and 1995.\" In what year was the scene photographed?","options":["1932","1960","1995","1912"],"answer":"1932"},{"id":126,"type":"mcq","prompt":"Photo A shows baskets arriving by handcart on Mill Street. In a later photo of the same street, a small truck unloads baskets. Which change is visible in this pair?","options":["The street stopped receiving goods.","Basket making ended before the later photo.","The means of carrying goods differs.","Every handcart in town was replaced."],"answer":"The means of carrying goods differs."},{"id":127,"type":"mcq","prompt":"One photograph looks straight down a street. A later one looks across it at an angle. What makes the street's width hard to compare in the two images?","options":["The later image must show a narrower street.","The first image cannot contain any buildings.","A different viewpoint always changes the real width.","The viewpoints can change its apparent width."],"answer":"The viewpoints can change its apparent width."},{"id":128,"type":"mcq","prompt":"An early town map marks a ferry landing on the river, while a map drawn fifty years later shows a stone bridge in the same place. What change do the two maps suggest?","options":["The river dried up completely before the second map.","A fixed crossing replaced or supplemented the boat service.","People stopped crossing the river altogether.","Both maps were drawn on the exact same day."],"answer":"A fixed crossing replaced or supplemented the boat service."},{"id":129,"type":"mcq","prompt":"A guild plaque from 1740 lists rules for master weavers and apprentices. Which topic is the plaque most useful for studying?","options":["How weaving skills and standards were regulated","The average rainfall in the town during 1740","Modern railway timetables near the old workshop","The chemical formula of synthetic dyes"],"answer":"How weaving skills and standards were regulated"},{"id":130,"type":"mcq","prompt":"In a museum display, two bronze coins from the same reign have slightly different weights and edge shapes. Which explanation best accounts for this difference?","options":["Coins were struck by hand rather than stamped by modern machines.","Bronze expands to double its weight in humid rooms.","One coin was made from paper and painted brown.","Ancient rulers banned any two coins from matching."],"answer":"Coins were struck by hand rather than stamped by modern machines."},{"id":131,"type":"mcq","prompt":"A ship's cargo log from 1710 records bolts of silk, porcelain bowls and bundles of cinnamon. What does this document directly show?","options":["The variety of goods transported on that voyage","The exact price every customer paid in the market","How many sailors could read and write","The weather forecast for the following decade"],"answer":"The variety of goods transported on that voyage"},{"id":132,"type":"mcq","prompt":"Why do historians compare a merchant's private letter with an official port tax register when studying overseas trade?","options":["Cross-checking different sources gives a fuller and more reliable picture.","Official registers never contain any numbers or dates.","Private letters always list every ship that entered a harbour.","Combining two sources eliminates the need to check dates."],"answer":"Cross-checking different sources gives a fuller and more reliable picture."},{"id":133,"type":"mcq","prompt":"A river flows from steep mountain slopes onto a flat coastal plain. Why does it deposit sand and silt when it reaches the plain?","options":["The gentler slope slows the water so it carries less sediment.","Water evaporates instantly as soon as it leaves the mountains.","The river flows uphill across the coastal plain.","Rocks dissolve completely in slow-moving water."],"answer":"The gentler slope slows the water so it carries less sediment."},{"id":134,"type":"mcq","prompt":"A coastal town experiences steady sea breezes blowing from the ocean onto the land during sunny afternoons. What causes this air movement?","options":["Land warms faster than water, so warm air rises over land and cooler sea air moves in.","Ocean waves push air uphill into the clouds.","The sea is always warmer than the land at midday.","Clouds pull air sideways toward the mountains."],"answer":"Land warms faster than water, so warm air rises over land and cooler sea air moves in."},{"id":135,"type":"mcq","prompt":"On a topographic map, contour lines are drawn very close together on the west side of a hill and far apart on the east side. Which description is accurate?","options":["The west slope is steeper than the east slope.","The east slope is a vertical cliff.","Both sides of the hill have the exact same slope.","The hill is underwater on the west side."],"answer":"The west slope is steeper than the east slope."},{"id":136,"type":"mcq","prompt":"A weather station records high temperatures and heavy rainfall in every month of the year, with no dry season. Which climate type fits these observations?","options":["Equatorial tropical climate","Polar tundra climate","Hot desert climate","Subarctic continental climate"],"answer":"Equatorial tropical climate"},{"id":137,"type":"mcq","prompt":"Why are deltas such as the Mekong Delta important farming regions?","options":["Rivers deposit fertile alluvial soil and supply water for irrigation.","Their high altitude prevents any flooding throughout the year.","Steep rocky slopes trap rainwater in deep canyons.","Volcanic lava covers the fields every winter."],"answer":"Rivers deposit fertile alluvial soil and supply water for irrigation."},{"id":138,"type":"mcq","prompt":"A city sits at 1,500 metres above sea level while a nearby town sits on the coast at the same latitude. Why is the mountain city noticeably cooler?","options":["Air temperature generally decreases as altitude increases.","The coast receives no sunlight during summer.","Mountain air contains no oxygen or nitrogen.","Ocean currents freeze the air at high elevations."],"answer":"Air temperature generally decreases as altitude increases."},{"id":139,"type":"mcq","prompt":"Planting mangrove trees along a low-lying coastline helps protect nearby villages during storms. How do mangroves provide this protection?","options":["Their dense roots reduce wave energy and hold coastal soil in place.","Their leaves stop all rain from falling near the shore.","They raise the sea floor above high tide within a week.","They turn saltwater into solid ice during typhoons."],"answer":"Their dense roots reduce wave energy and hold coastal soil in place."},{"id":140,"type":"mcq","prompt":"Which line of latitude divides the Earth into the Northern Hemisphere and the Southern Hemisphere?","options":["The Equator","The Prime Meridian","The Tropic of Cancer","The International Date Line"],"answer":"The Equator"},{"id":141,"type":"mcq","prompt":"A map has a scale of 1:50,000. Two villages are 4 cm apart on the map. What is the real straight-line distance between them?","options":["2 km","200 m","20 km","50 km"],"answer":"2 km"},{"id":142,"type":"mcq","prompt":"Why do monsoon winds in Southeast Asia reverse direction between summer and winter?","options":["Seasonal differences in heating and cooling between the Asian landmass and surrounding oceans","The Earth spins in the opposite direction every six months","Mountain ranges shift position between July and January","Ocean tides pull winds back and forth each season"],"answer":"Seasonal differences in heating and cooling between the Asian landmass and surrounding oceans"},{"id":143,"type":"mcq","prompt":"During a traditional harvest festival, villagers carry trays of newly harvested sticky rice and fruit to the communal house. What is the main cultural purpose of this custom?","options":["Expressing gratitude for a good harvest and praying for continued prosperity","Testing which tray weighs the least before market day","Replacing all farming tools with wooden models","Measuring the exact rainfall of the past year"],"answer":"Expressing gratitude for a good harvest and praying for continued prosperity"},{"id":144,"type":"mcq","prompt":"In many Asian cultures, why do families clean and decorate their homes before the Lunar New Year?","options":["To sweep away bad luck from the old year and welcome good fortune","To prepare the house for winter hibernation","To hide all family photographs from visitors","To lower the indoor temperature during snowstorms"],"answer":"To sweep away bad luck from the old year and welcome good fortune"},{"id":145,"type":"mcq","prompt":"A folk song passed down orally among boatmen keeps a steady, rhythmic beat. How did this rhythm help them at work?","options":["It helped rowers coordinate their strokes and keep up morale.","It frightened fish away from the riverbanks.","It measured the depth of the river in metres.","It replaced the need for paddles on calm water."],"answer":"It helped rowers coordinate their strokes and keep up morale."},{"id":146,"type":"mcq","prompt":"In traditional architecture in tropical regions, houses often have steep roofs and wide overhanging eaves. Which local climate conditions suit this design?","options":["Heavy monsoon rain and strong overhead sunshine","Constant blizzards and freezing sub-zero winds","Zero rainfall and dust storms all year","Frequent earthquakes with no rain"],"answer":"Heavy monsoon rain and strong overhead sunshine"},{"id":147,"type":"mcq","prompt":"Why are traditional craft villages often recognised as part of intangible cultural heritage as well as producers of goods?","options":["Artisans pass down specialised skills, techniques and local stories across generations.","Their workshops never use any raw materials from nature.","Every item they make is identical to factory plastic.","Visitors are forbidden from learning how the crafts are made."],"answer":"Artisans pass down specialised skills, techniques and local stories across generations."},{"id":148,"type":"mcq","prompt":"A museum invites visitors to try weaving on a small handloom beside an exhibition of historical textiles. What is the main educational benefit of this activity?","options":["Visitors gain a practical understanding of the skill and effort behind woven cloth.","It produces enough fabric to clothe the entire city.","It proves that handlooms are faster than modern factory machines.","It replaces all written labels in the museum."],"answer":"Visitors gain a practical understanding of the skill and effort behind woven cloth."},{"id":149,"type":"mcq","prompt":"Water puppetry developed in the flooded rice paddies of northern Vietnam. Why was a water stage well suited to this art form?","options":["The water hid the wooden poles and strings used by puppeteers behind a screen.","Wooden puppets could only float in salt water.","Actors stood inside the puppets under the mud.","The performances took place exclusively on frozen lakes."],"answer":"The water hid the wooden poles and strings used by puppeteers behind a screen."},{"id":150,"type":"mcq","prompt":"In many cultures, proverbs such as \"Many hands make light work\" are quoted in everyday conversation. What role do proverbs play in a community?","options":["They share practical wisdom and social values in brief, memorable phrases.","They serve as legally binding contracts in court.","They list exact scientific measurements for builders.","They are only spoken during royal coronations."],"answer":"They share practical wisdom and social values in brief, memorable phrases."},{"id":151,"type":"complete_word","prompt":"Complete the word: A coastal plain built up from fertile sediment deposited at the mouth of a river is called a d_lt_.","hint":"A triangular landform formed where a river enters a sea or lake.","template":"d_lt_","answer":"delta"},{"id":152,"type":"complete_word","prompt":"Complete the word: Seasonal winds that bring heavy summer rains to South and Southeast Asia are known as m_ns_ons.","hint":"Prevailing seasonal winds reversing direction between summer and winter.","template":"m_ns_ons","answer":"monsoons"},{"id":153,"type":"complete_word","prompt":"Complete the word: The wearing away and transport of soil and rock by wind, water or ice is called er_s_on.","hint":"The gradual removal of surface material by natural forces.","template":"er_s_on","answer":"erosion"},{"id":154,"type":"complete_word","prompt":"Complete the word: A skilled craftsperson who makes decorative or functional objects by hand is an art_s_n.","hint":"A worker in a skilled trade, especially one making things by hand.","template":"art_s_n","answer":"artisan"},{"id":155,"type":"complete_word","prompt":"Complete the word: Traditions, monuments and skills passed down from earlier generations form a community's cultural h_r_tage.","hint":"Valued traditions and historic buildings inherited from the past.","template":"h_r_tage","answer":"heritage"},{"id":156,"type":"complete_word","prompt":"Complete the word: Lines on a weather map connecting places with equal atmospheric pressure are called _s_bars.","hint":"Map lines showing points of equal barometric pressure.","template":"_s_bars","answer":"isobars"},{"id":157,"type":"complete_word","prompt":"Complete the word: A triangle has angles of 45° and 65°. The third angle measures s_v_nty degrees.","hint":"The number equal to 180 minus 110.","template":"s_v_nty","answer":"seventy"},{"id":158,"type":"complete_word","prompt":"Complete the word: Green plants make glucose from carbon dioxide and water using sunlight in a process called ph_t_synthesis.","hint":"The process by which green plants convert light energy into chemical energy.","template":"ph_t_synthesis","answer":"photosynthesis"},{"id":159,"type":"complete_word","prompt":"Complete the word: A material that does not allow electric current to pass through it easily is an _ns_lator.","hint":"A substance such as dry wood or rubber that resists electrical flow.","template":"_ns_lator","answer":"insulator"},{"id":160,"type":"complete_word","prompt":"Complete the word: An archaeologist studies past human life by excavating ancient tools, pottery and other art_f_cts.","hint":"Objects made or shaped by human beings in the past.","template":"art_f_cts","answer":"artefacts"},{"id":161,"type":"rearrange","prompt":"Rearrange the words to make a meaningful sentence.","words":["than","faster","warms","water","Land","sunshine","in","."],"answer":"Land warms faster than water in sunshine."},{"id":162,"type":"rearrange","prompt":"Rearrange the words to make a meaningful sentence.","words":["from","blood","oxygen","carries","lungs","the","Red","."],"answer":"Red blood carries oxygen from the lungs."},{"id":163,"type":"rearrange","prompt":"Rearrange the words to make a meaningful sentence.","words":["equal","has","A","angles","four","rectangle","right","."],"answer":"A rectangle has four equal right angles."},{"id":164,"type":"rearrange","prompt":"Rearrange the words to make a meaningful sentence.","words":["at","port","called","ships","Trading","Hoi An","."],"answer":"Trading ships called at Hoi An port."},{"id":165,"type":"rearrange","prompt":"Rearrange the words to make a meaningful sentence.","words":["with","increases","water","depth","in","Pressure","."],"answer":"Pressure in water increases with depth."},{"id":166,"type":"rearrange","prompt":"Rearrange the words to make a meaningful sentence.","words":["metal","travels","spoon","along","a","Heat","conduction","by","."],"answer":"Heat travels along a metal spoon by conduction."},{"id":167,"type":"rearrange","prompt":"Rearrange the words to make a meaningful sentence.","words":["for","village","is","its","famous","Kim Bong","carpentry","."],"answer":"Kim Bong village is famous for its carpentry."},{"id":168,"type":"rearrange","prompt":"Rearrange the words to make a meaningful sentence.","words":["to","return","soil","nutrients","dead","wood","Decomposers","from","."],"answer":"Decomposers return nutrients to soil from dead wood."},{"id":169,"type":"rearrange","prompt":"Rearrange the words to make a meaningful sentence.","words":["coastal","protect","erosion","from","waves","Mangroves","villages","."],"answer":"Mangroves protect coastal villages from waves."},{"id":170,"type":"rearrange","prompt":"Rearrange the words to make a meaningful sentence.","words":["pattern","cards","guided","woven","Punched","the","loom","on","a","."],"answer":"Punched cards guided the woven pattern on a loom."},{"id":171,"type":"rearrange","prompt":"Rearrange the words to make a meaningful sentence.","words":["liquid","into","cools","vapour","Water","and","turns","."],"answer":"Water vapour cools and turns into liquid."},{"id":172,"type":"rearrange","prompt":"Rearrange the words to make a meaningful sentence.","words":["steep","together","close","lines","Contour","slope","a","show","."],"answer":"Contour lines close together show a steep slope."},{"id":173,"type":"rearrange","prompt":"Rearrange the words to make a meaningful sentence.","words":["by","found","is","volume","dividing","Density","mass","."],"answer":"Density is found by dividing mass by volume."},{"id":174,"type":"rearrange","prompt":"Rearrange the words to make a meaningful sentence.","words":["generations","skills","pass","Artisans","across","traditional","down","."],"answer":"Artisans pass down traditional skills across generations."},{"id":175,"type":"rearrange","prompt":"Rearrange the words to make a meaningful sentence.","words":["graph","shows","over","line","A","change","time","."],"answer":"A line graph shows change over time."},{"id":176,"type":"reading_mcq","passage":"During the 17th and 18th centuries, Hoi An was one of the busiest trading ports in Southeast Asia. Merchants from Japan, China, Southeast Asia and Europe arrived with the seasonal monsoon winds. While waiting months for the winds to change direction for their return voyage, many traders rented warehouses and lived in the town, shaping its distinctive wooden architecture.","prompt":"According to the passage, why did foreign merchants stay in Hoi An for several months?","options":["They were waiting for the seasonal monsoon winds to change direction.","Local laws forbade ships from leaving in the morning.","They had to build every warehouse before selling any goods.","The river froze over during the summer months."],"answer":"They were waiting for the seasonal monsoon winds to change direction."},{"id":177,"type":"reading_mcq","passage":"During the 17th and 18th centuries, Hoi An was one of the busiest trading ports in Southeast Asia. Merchants from Japan, China, Southeast Asia and Europe arrived with the seasonal monsoon winds. While waiting months for the winds to change direction for their return voyage, many traders rented warehouses and lived in the town, shaping its distinctive wooden architecture.","prompt":"How did visiting traders influence Hoi An according to the passage?","options":["They shaped the town's distinctive wooden architecture.","They moved the port ten kilometres inland.","They replaced all local crafts with European machines.","They stopped ships from entering the river."],"answer":"They shaped the town's distinctive wooden architecture."},{"id":178,"type":"reading_mcq","passage":"When water is heated in a pan on a stove, the water at the bottom warms up first and expands slightly, making it less dense than the cooler water above. The warmer water rises while cooler, denser water sinks to take its place. This continuous circulation transfers heat throughout the liquid by convection.","prompt":"Why does the warmed water at the bottom of the pan rise?","options":["It expands slightly and becomes less dense than the cooler water above.","It turns into solid ice crystals that float upward.","The lid of the pan pulls the water upward.","Cooler water pushes it sideways out of the pan."],"answer":"It expands slightly and becomes less dense than the cooler water above."},{"id":179,"type":"reading_mcq","passage":"When water is heated in a pan on a stove, the water at the bottom warms up first and expands slightly, making it less dense than the cooler water above. The warmer water rises while cooler, denser water sinks to take its place. This continuous circulation transfers heat throughout the liquid by convection.","prompt":"Which heat transfer process is described in the passage?","options":["Convection","Radiation","Filtration","Condensation"],"answer":"Convection"},{"id":180,"type":"reading_mcq","passage":"A line graph is ideal for tracking continuous changes over time, such as daily air temperature or the weekly growth of a seedling. Each plotted point links a time on the horizontal axis to a measured value on the vertical axis. A steep upward segment shows rapid growth, whereas a flat horizontal segment indicates that the measurement did not change during that period.","prompt":"What does a flat horizontal segment on a line graph indicate?","options":["The measured value remained unchanged during that period.","The experiment was stopped permanently.","The value increased faster than at any other time.","Two different scales were mixed together."],"answer":"The measured value remained unchanged during that period."},{"id":181,"type":"reading_mcq","passage":"A line graph is ideal for tracking continuous changes over time, such as daily air temperature or the weekly growth of a seedling. Each plotted point links a time on the horizontal axis to a measured value on the vertical axis. A steep upward segment shows rapid growth, whereas a flat horizontal segment indicates that the measurement did not change during that period.","prompt":"Which variable is normally placed on the horizontal axis of a trend line graph?","options":["Time","The largest score","Alphabetical names","Random colours"],"answer":"Time"},{"id":182,"type":"reading_mcq","passage":"In the human respiratory system, air passes down the windpipe and enters the lungs through two main branches called bronchi. These divide into narrower tubes ending in millions of microscopic air sacs. Because the walls of both the air sacs and surrounding capillaries are only one cell thick, oxygen passes quickly into the blood while carbon dioxide moves out to be exhaled.","prompt":"What allows oxygen and carbon dioxide to pass quickly between the air sacs and the blood?","options":["Their walls are only one cell thick.","The windpipe pumps blood directly into the lungs.","The air sacs are filled with solid muscle.","Carbon dioxide is heavier than iron."],"answer":"Their walls are only one cell thick."},{"id":183,"type":"reading_mcq","passage":"In the human respiratory system, air passes down the windpipe and enters the lungs through two main branches called bronchi. These divide into narrower tubes ending in millions of microscopic air sacs. Because the walls of both the air sacs and surrounding capillaries are only one cell thick, oxygen passes quickly into the blood while carbon dioxide moves out to be exhaled.","prompt":"Which gas moves from the blood into the air sacs to be exhaled?","options":["Carbon dioxide","Oxygen","Nitrogen","Water vapour"],"answer":"Carbon dioxide"},{"id":184,"type":"reading_mcq","passage":"Before the Jacquard loom was introduced in 1804, weaving complex floral or geometric patterns required a drawboy to lift warp threads by hand, which was slow and prone to error. Joseph Marie Jacquard used chains of stiff cards punched with holes to control which threads were lifted on each pass of the shuttle, allowing intricate designs to be reproduced accurately.","prompt":"How did punched cards improve patterned weaving on the Jacquard loom?","options":["They controlled which threads were lifted so intricate designs could be repeated accurately.","They dyed the cotton thread automatically inside the shuttle.","They spun raw wool into thread without human workers.","They hardened wooden frames into cast iron."],"answer":"They controlled which threads were lifted so intricate designs could be repeated accurately."},{"id":185,"type":"reading_mcq","passage":"Before the Jacquard loom was introduced in 1804, weaving complex floral or geometric patterns required a drawboy to lift warp threads by hand, which was slow and prone to error. Joseph Marie Jacquard used chains of stiff cards punched with holes to control which threads were lifted on each pass of the shuttle, allowing intricate designs to be reproduced accurately.","prompt":"What disadvantage did patterned weaving have before 1804?","options":["Lifting threads by hand was slow and prone to error.","No looms could weave plain cloth.","Punched cards were too heavy for steam engines.","Patterns could only be woven in one colour."],"answer":"Lifting threads by hand was slow and prone to error."},{"id":186,"type":"reading_mcq","passage":"Snowshoes have broad, flat frames that spread a walker's weight over a wide surface area of soft snow. Although the walker's downward force due to gravity stays the same, increasing the contact area lowers the pressure exerted on the snow, keeping the person from sinking deeply with every step.","prompt":"Why do snowshoes prevent a walker from sinking deeply into soft snow?","options":["They spread the walker's weight over a larger area, reducing pressure.","They reduce the walker's body mass by half.","They melt the snow into solid concrete.","They concentrate the walker's weight onto a narrow point."],"answer":"They spread the walker's weight over a larger area, reducing pressure."},{"id":187,"type":"reading_mcq","passage":"Snowshoes have broad, flat frames that spread a walker's weight over a wide surface area of soft snow. Although the walker's downward force due to gravity stays the same, increasing the contact area lowers the pressure exerted on the snow, keeping the person from sinking deeply with every step.","prompt":"What happens to the walker's downward gravitational force when wearing snowshoes?","options":["It stays the same.","It drops to zero.","It doubles on steep hills.","It acts upward instead of downward."],"answer":"It stays the same."},{"id":188,"type":"reading_mcq","passage":"Thanh Ha pottery village, located beside the Thu Bon River near Hoi An, has produced earthenware jars, bowls and roof tiles for over five hundred years. Potters dig clay from the riverbanks, shape it on foot-turned wheels and fire the dried vessels in wood-burning kilns. Many traditional roofs in Hoi An Ancient Town are covered with tiles made in Thanh Ha.","prompt":"Where do Thanh Ha potters obtain their clay?","options":["From the banks of the Thu Bon River","From overseas ships arriving from Europe","From crushed mountain granite","From imported porcelain bowls"],"answer":"From the banks of the Thu Bon River"},{"id":189,"type":"reading_mcq","passage":"Thanh Ha pottery village, located beside the Thu Bon River near Hoi An, has produced earthenware jars, bowls and roof tiles for over five hundred years. Potters dig clay from the riverbanks, shape it on foot-turned wheels and fire the dried vessels in wood-burning kilns. Many traditional roofs in Hoi An Ancient Town are covered with tiles made in Thanh Ha.","prompt":"Which connection between Thanh Ha and Hoi An Ancient Town is mentioned in the passage?","options":["Many traditional roofs in Hoi An Ancient Town use tiles made in Thanh Ha.","Hoi An supplies wood-burning kilns to Thanh Ha every month.","Thanh Ha potters live inside Hoi An's museum halls.","Thanh Ha stopped making pottery five hundred years ago."],"answer":"Many traditional roofs in Hoi An Ancient Town use tiles made in Thanh Ha."},{"id":190,"type":"reading_mcq","passage":"In an electrical circuit, components can be connected in series or in parallel. In a series loop, current has only one path, so if one bulb breaks or a switch opens, the entire circuit stops working. In a parallel circuit, each branch has its own path to the power supply, allowing individual lamps to be switched on or off independently.","prompt":"What happens in a series circuit if one switch is opened?","options":["Current stops flowing through the entire circuit.","Only the lamp farthest from the battery stays lit.","The battery produces twice as much voltage.","The remaining bulbs shine brighter."],"answer":"Current stops flowing through the entire circuit."},{"id":191,"type":"reading_mcq","passage":"In an electrical circuit, components can be connected in series or in parallel. In a series loop, current has only one path, so if one bulb breaks or a switch opens, the entire circuit stops working. In a parallel circuit, each branch has its own path to the power supply, allowing individual lamps to be switched on or off independently.","prompt":"Why can lamps in a parallel circuit be controlled independently?","options":["Each branch has its own path to the power supply.","Parallel circuits do not require wires or switches.","Electricity flows only through plastic insulators.","Every lamp contains its own built-in battery."],"answer":"Each branch has its own path to the power supply."},{"id":192,"type":"reading_mcq","passage":"A fair scientific test changes only one variable—called the independent variable—while keeping all other conditions constant. For instance, when testing whether warmer water dissolves sugar faster, a student must use the same mass of sugar, the same volume of water and the same stirring speed in each trial so that any difference in dissolving time is caused solely by temperature.","prompt":"Why must the volume of water and stirring speed be kept constant in the sugar experiment?","options":["So that any difference in dissolving time is caused only by water temperature.","Because cold water cannot dissolve any sugar at all.","To make sure both cups finish dissolving at the exact same second.","So the student does not need to measure the temperature."],"answer":"So that any difference in dissolving time is caused only by water temperature."},{"id":193,"type":"reading_mcq","passage":"A fair scientific test changes only one variable—called the independent variable—while keeping all other conditions constant. For instance, when testing whether warmer water dissolves sugar faster, a student must use the same mass of sugar, the same volume of water and the same stirring speed in each trial so that any difference in dissolving time is caused solely by temperature.","prompt":"What is the independent variable in the experiment described in the passage?","options":["Water temperature","The shape of the spoon","The colour of the cup","The mass of the sugar"],"answer":"Water temperature"},{"id":194,"type":"reading_mcq","passage":"Red River Delta water puppetry originated in rural villages where farmers staged performances in flooded rice fields after harvest. Standing waist-deep in water behind a bamboo screen, puppeteers manipulated lacquered wooden figures attached to long poles beneath the surface, accompanied by traditional drums, wooden bells and folk singing.","prompt":"Where did water puppetry originally take place?","options":["In flooded rice fields after harvest","Inside royal stone palaces","On dry mountain stages","Aboard ocean trading ships"],"answer":"In flooded rice fields after harvest"},{"id":195,"type":"reading_mcq","passage":"Red River Delta water puppetry originated in rural villages where farmers staged performances in flooded rice fields after harvest. Standing waist-deep in water behind a bamboo screen, puppeteers manipulated lacquered wooden figures attached to long poles beneath the surface, accompanied by traditional drums, wooden bells and folk singing.","prompt":"How did puppeteers move the wooden figures during a performance?","options":["Using long poles hidden beneath the water surface","By pulling wires from a balcony overhead","With electric motors inside each puppet","By throwing the puppets across the screen"],"answer":"Using long poles hidden beneath the water surface"},{"id":196,"type":"reading_mcq","passage":"A fair six-sided die has faces numbered 1 through 6. Each roll is an independent event, meaning earlier rolls have no effect on future outcomes. Even if a player rolls five sixes in a row, the probability of rolling a six on the next throw remains 1 out of 6.","prompt":"If a fair die lands on 6 five times in a row, what is the probability of rolling a 6 on the next throw?","options":["1 out of 6","5 out of 6","0 out of 6","1 out of 36"],"answer":"1 out of 6"},{"id":197,"type":"reading_mcq","passage":"A fair six-sided die has faces numbered 1 through 6. Each roll is an independent event, meaning earlier rolls have no effect on future outcomes. Even if a player rolls five sixes in a row, the probability of rolling a six on the next throw remains 1 out of 6.","prompt":"What does it mean that each roll of the die is an independent event?","options":["Earlier rolls have no effect on future outcomes.","Every number must appear once before any number repeats.","The die becomes heavier after each roll.","Only even numbers can appear after a six."],"answer":"Earlier rolls have no effect on future outcomes."},{"id":198,"type":"reading_mcq","passage":"Tra Que vegetable village near Hoi An is known for growing aromatic herbs such as basil, coriander and mint without chemical fertilisers. Instead, farmers enrich the sandy soil with nutrient-rich seaweed harvested from a nearby lagoon, giving the herbs a distinct fragrance prized by local cooks.","prompt":"What do Tra Que farmers use to enrich their sandy soil?","options":["Nutrient-rich seaweed from a nearby lagoon","Crushed clay tiles from pottery kilns","Imported synthetic chemical pellets","Sawdust from carpentry workshops"],"answer":"Nutrient-rich seaweed from a nearby lagoon"},{"id":199,"type":"reading_mcq","passage":"Tra Que vegetable village near Hoi An is known for growing aromatic herbs such as basil, coriander and mint without chemical fertilisers. Instead, farmers enrich the sandy soil with nutrient-rich seaweed harvested from a nearby lagoon, giving the herbs a distinct fragrance prized by local cooks.","prompt":"Why are Tra Que herbs prized by local cooks?","options":["They have a distinct fragrance.","They grow underwater all year.","They never need watering or sunlight.","They turn into spices without harvesting."],"answer":"They have a distinct fragrance."},{"id":200,"type":"reading_mcq","passage":"A parallelogram is a four-sided shape whose opposite sides are parallel and equal in length. While every rectangle, rhombus and square is a special type of parallelogram, a general parallelogram does not require right-angled corners or four sides of equal length.","prompt":"Which property is true for every parallelogram?","options":["Its opposite sides are parallel and equal in length.","All four corners must be 90° right angles.","All four sides must have the exact same length.","Its diagonals always meet at 90°."],"answer":"Its opposite sides are parallel and equal in length."}]
+        
+        // ==================== APPLICATION STATE ====================
+        const POINTS_PER_QUESTION = 10;
+        const EXAM_DURATION_SECONDS = 30 * 60; // 30:00
+
+        let currentIndex = 0;
+        let userAnswers = []; // Stores user response per question index
+        let timeLeft = EXAM_DURATION_SECONDS;
+        let timerInterval = null;
+        let isSubmitted = false;
+
+        // ==================== DOM ELEMENTS ====================
+        const startScreen = document.getElementById('start-screen');
+        const examScreen = document.getElementById('exam-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const confirmModal = document.getElementById('confirm-modal');
+
+        const timelineScroll = document.getElementById('timeline-scroll');
+        const timelineTrack = document.getElementById('timeline-track');
+        const qBody = document.getElementById('q-body');
+        const qTypeBadge = document.getElementById('q-type-badge');
+        const currentQNum = document.getElementById('current-q-num');
+        const totalQNum = document.getElementById('total-q-num');
+        const timerDisplay = document.getElementById('timer-display');
+        const timerBadge = document.getElementById('timer-badge');
+
+        const btnStart = document.getElementById('btn-start');
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+        const btnSubmitTop = document.getElementById('btn-submit-top');
+        const btnCancelSubmit = document.getElementById('btn-cancel-submit');
+        const btnConfirmSubmit = document.getElementById('btn-confirm-submit');
+        const btnRetry = document.getElementById('btn-retry');
+
+        // Set initial counts on start screen
+        document.getElementById('start-total-q').textContent = QUESTIONS.length;
+        totalQNum.textContent = QUESTIONS.length;
+
+        // ==================== INITIALIZATION & EXAM START ====================
+        function startExam() {
+            currentIndex = 0;
+            userAnswers = new Array(QUESTIONS.length).fill(null);
+            timeLeft = EXAM_DURATION_SECONDS;
+            isSubmitted = false;
+
+            // Clean UI transition
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            confirmModal.classList.add('hidden');
+            examScreen.classList.remove('hidden');
+
+            buildTimeline();
+            renderQuestion(0);
+            startTimer();
+        }
+
+        // ==================== TIMER LOGIC ====================
+        function startTimer() {
+            clearInterval(timerInterval);
+            updateTimerUI();
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerUI();
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    finishExam(true);
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const safeTime = Math.max(0, timeLeft);
+            const mins = Math.floor(safeTime / 60);
+            const secs = safeTime % 60;
+            timerDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            // Highlight timer in red when under 1 minute
+            if (safeTime <= 60) {
+                timerBadge.classList.remove('bg-slate-100', 'text-slate-800');
+                timerBadge.classList.add('bg-rose-100', 'text-rose-700');
+            } else {
+                timerBadge.classList.add('bg-slate-100', 'text-slate-800');
+                timerBadge.classList.remove('bg-rose-100', 'text-rose-700');
+            }
+        }
+
+        // ==================== CENTERED TIMELINE BAR (1-2-3-4-5) ====================
+        function buildTimeline() {
+            timelineTrack.innerHTML = '';
+
+            // Left 50vw spacer so node 0 can scroll directly into the exact center
+            const leftSpacer = document.createElement('div');
+            leftSpacer.style.minWidth = '50vw';
+            leftSpacer.style.flexShrink = '0';
+            timelineTrack.appendChild(leftSpacer);
+
+            QUESTIONS.forEach((q, idx) => {
+                // Node button with question number
+                const nodeBtn = document.createElement('button');
+                nodeBtn.type = 'button';
+                nodeBtn.id = `timeline-node-${idx}`;
+                nodeBtn.title = `Câu ${idx + 1}`;
+                nodeBtn.className = 'timeline-node relative flex items-center justify-center w-8 h-8 rounded-full font-bold text-xs shrink-0 cursor-pointer focus:outline-none';
+                nodeBtn.textContent = idx + 1;
+                nodeBtn.addEventListener('click', () => {
+                    goToQuestion(idx);
+                });
+                timelineTrack.appendChild(nodeBtn);
+
+                // Connecting line "-" between question number nodes
+                if (idx < QUESTIONS.length - 1) {
+                    const connector = document.createElement('div');
+                    connector.id = `timeline-line-${idx}`;
+                    connector.className = 'w-6 sm:w-8 h-[2px] bg-slate-300 shrink-0 transition-colors';
+                    timelineTrack.appendChild(connector);
+                }
+            });
+
+            // Right 50vw spacer so the last node can scroll directly into the exact center
+            const rightSpacer = document.createElement('div');
+            rightSpacer.style.minWidth = '50vw';
+            rightSpacer.style.flexShrink = '0';
+            timelineTrack.appendChild(rightSpacer);
+
+            updateTimelineStates();
+        }
+
+        function isQuestionAnswered(idx) {
+            const ans = userAnswers[idx];
+            if (ans === null || ans === undefined) return false;
+            if (Array.isArray(ans)) return ans.length > 0;
+            return String(ans).trim().length > 0;
+        }
+
+        function updateTimelineStates() {
+            QUESTIONS.forEach((_, idx) => {
+                const node = document.getElementById(`timeline-node-${idx}`);
+                const line = document.getElementById(`timeline-line-${idx}`);
+                if (!node) return;
+
+                const isActive = idx === currentIndex;
+                const answered = isQuestionAnswered(idx);
+
+                // Reset classes and show question number
+                node.className = 'timeline-node relative flex items-center justify-center rounded-full font-bold shrink-0 cursor-pointer focus:outline-none ';
+                node.textContent = idx + 1;
+
+                if (isActive) {
+                    // Active node stays large and vivid blue in the center
+                    node.className += 'w-9 h-9 text-sm bg-blue-600 text-white ring-4 ring-blue-100 shadow-sm scale-110';
+                } else if (answered) {
+                    // Answered node filled subtly
+                    node.className += 'w-8 h-8 text-xs bg-blue-100 text-blue-700 border border-blue-300 hover:bg-blue-200';
+                } else {
+                    // Unanswered hollow numbered node
+                    node.className += 'w-8 h-8 text-xs bg-white text-slate-500 border-2 border-slate-300 hover:border-blue-400 hover:text-blue-600';
+                }
+
+                if (line) {
+                    line.className = answered
+                        ? 'w-6 sm:w-8 h-[2px] bg-blue-300 shrink-0 transition-colors'
+                        : 'w-6 sm:w-8 h-[2px] bg-slate-200 shrink-0 transition-colors';
+                }
+            });
+        }
+
+        function centerActiveTimelineNode(instant = false) {
+            const activeNode = document.getElementById(`timeline-node-${currentIndex}`);
+            if (!activeNode || !timelineScroll) return;
+
+            const containerWidth = timelineScroll.clientWidth;
+            const nodeCenter = activeNode.offsetLeft + activeNode.offsetWidth / 2;
+            const targetScrollLeft = nodeCenter - containerWidth / 2;
+
+            timelineScroll.scrollTo({
+                left: targetScrollLeft,
+                behavior: instant ? 'auto' : 'smooth'
+            });
+        }
+
+        // Re-center active node if viewport resizes
+        window.addEventListener('resize', () => {
+            if (!examScreen.classList.contains('hidden')) {
+                centerActiveTimelineNode(true);
+            }
+        });
+
+        // ==================== QUESTION NAVIGATION & RENDERING ====================
+        function goToQuestion(index) {
+            if (index < 0 || index >= QUESTIONS.length) return;
+            currentIndex = index;
+            renderQuestion(currentIndex);
+        }
+
+        function renderQuestion(index) {
+            const q = QUESTIONS[index];
+            currentQNum.textContent = index + 1;
+
+            // Update Previous / Next button states
+            btnPrev.disabled = index === 0;
+            if (index === QUESTIONS.length - 1) {
+                btnNext.textContent = 'Nộp bài ✓';
+                btnNext.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+                btnNext.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+            } else {
+                btnNext.textContent = 'Tiếp theo →';
+                btnNext.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                btnNext.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+            }
+
+            // Update timeline highlight & center the active O
+            updateTimelineStates();
+            requestAnimationFrame(() => centerActiveTimelineNode(false));
+
+            // Render according to question type
+            qBody.innerHTML = '';
+
+            if (q.type === 'mcq') {
+                qTypeBadge.textContent = 'Trắc nghiệm (MCQ)';
+                renderMCQ(q, index);
+            } else if (q.type === 'complete_word') {
+                qTypeBadge.textContent = 'Hoàn thành từ (Complete the word)';
+                renderCompleteWord(q, index);
+            } else if (q.type === 'rearrange') {
+                qTypeBadge.textContent = 'Sắp xếp câu (Rearrange words)';
+                renderRearrange(q, index);
+            } else if (q.type === 'reading_mcq') {
+                qTypeBadge.textContent = 'Đọc hiểu (Reading)';
+                renderReadingMCQ(q, index);
+            }
+        }
+
+        // --- Type 1: Standard MCQ ---
+        function renderMCQ(q, index) {
+            const promptEl = document.createElement('p');
+            promptEl.className = 'text-base sm:text-lg font-semibold text-slate-800 leading-relaxed mb-6';
+            promptEl.innerHTML = q.prompt;
+            qBody.appendChild(promptEl);
+
+            const optionsList = document.createElement('div');
+            optionsList.className = 'space-y-3';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            q.options.forEach((opt, i) => {
+                const isSelected = userAnswers[index] === opt;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `w-full text-left p-4 rounded-2xl border-2 transition-all flex items-center gap-3.5 cursor-pointer ${
+                    isSelected
+                        ? 'border-blue-600 bg-blue-50/70 text-blue-900'
+                        : 'border-slate-200/90 hover:border-blue-300 hover:bg-slate-50 text-slate-700'
+                }`;
+
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 ${
+                        isSelected ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
+                    }">${letters[i]}</span>
+                    <span class="font-medium text-sm sm:text-base">${opt}</span>
+                `;
+
+                btn.addEventListener('click', () => {
+                    userAnswers[index] = opt;
+                    renderQuestion(index); // Show selected state briefly
+
+                    // Automatically advance after a short delay (if not on the last question)
+                    if (index < QUESTIONS.length - 1) {
+                        setTimeout(() => {
+                            // Ensure user hasn't already navigated elsewhere during the delay
+                            if (currentIndex === index) {
+                                goToQuestion(index + 1);
+                            }
+                        }, 250);
+                    }
+                });
+
+                optionsList.appendChild(btn);
+            });
+
+            qBody.appendChild(optionsList);
+        }
+
+        // --- Type 2: Complete the Word ---
+        function renderCompleteWord(q, index) {
+            const promptEl = document.createElement('p');
+            promptEl.className = 'text-base sm:text-lg font-semibold text-slate-800 mb-2';
+            promptEl.textContent = q.prompt;
+            qBody.appendChild(promptEl);
+
+            if (q.hint) {
+                const hintEl = document.createElement('p');
+                hintEl.className = 'text-sm text-slate-500 italic mb-5';
+                hintEl.textContent = `Gợi ý: ${q.hint}`;
+                qBody.appendChild(hintEl);
+            }
+
+            // Visual masked template card
+            const templateBox = document.createElement('div');
+            templateBox.className = 'bg-slate-50 border border-slate-200/80 rounded-2xl p-5 text-center mb-6';
+            templateBox.innerHTML = `
+                <div class="font-mono text-2xl sm:text-3xl font-bold tracking-[0.22em] text-blue-600">
+                    ${q.template}
+                </div>
+            `;
+            qBody.appendChild(templateBox);
+
+            // Clean text input for typing the full completed word
+            const inputWrapper = document.createElement('div');
+            const label = document.createElement('label');
+            label.className = 'block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2';
+            label.textContent = 'Nhập từ hoàn chỉnh:';
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.autocomplete = 'off';
+            input.spellcheck = false;
+            input.placeholder = 'Gõ từ đầy đủ tại đây...';
+            input.value = userAnswers[index] || '';
+            input.className = 'ioe-input w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 text-lg font-bold uppercase tracking-widest text-slate-900 bg-white';
+
+            input.addEventListener('input', (e) => {
+                userAnswers[index] = e.target.value;
+                updateTimelineStates();
+            });
+
+            // Pressing Enter moves cleanly to the next question
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleNextClick();
+                }
+            });
+
+            inputWrapper.appendChild(label);
+            inputWrapper.appendChild(input);
+            qBody.appendChild(inputWrapper);
+
+            setTimeout(() => input.focus(), 50);
+        }
+
+        // --- Type 3: Rearrange Words ---
+        function renderRearrange(q, index) {
+            const promptEl = document.createElement('p');
+            promptEl.className = 'text-base sm:text-lg font-semibold text-slate-800 mb-2';
+            promptEl.textContent = q.prompt;
+            qBody.appendChild(promptEl);
+
+            const subNote = document.createElement('p');
+            subNote.className = 'text-xs text-slate-400 mb-5';
+            subNote.textContent = 'Nhấn vào các từ bên dưới theo đúng thứ tự. Nhấn vào từ đã chọn để bỏ chọn.';
+            qBody.appendChild(subNote);
+
+            // Store selected indices in userAnswers[index] as an array of word indices (e.g., [1, 0, 5, ...])
+            if (!Array.isArray(userAnswers[index])) {
+                userAnswers[index] = [];
+            }
+            const selectedIndices = userAnswers[index];
+
+            // Answer Sentence Assembly Area
+            const answerZone = document.createElement('div');
+            answerZone.className = 'min-h-[76px] p-4 rounded-2xl bg-blue-50/50 border-2 border-dashed border-blue-200 flex flex-wrap items-center gap-2 mb-6';
+
+            if (selectedIndices.length === 0) {
+                const placeholder = document.createElement('span');
+                placeholder.className = 'text-sm text-slate-400';
+                placeholder.textContent = 'Câu của bạn sẽ xuất hiện ở đây...';
+                answerZone.appendChild(placeholder);
+            } else {
+                selectedIndices.forEach((wordIdx, posInSentence) => {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'px-3.5 py-2 rounded-xl bg-blue-600 text-white font-medium text-sm sm:text-base shadow-xs hover:bg-rose-500 transition-colors cursor-pointer';
+                    chip.textContent = q.words[wordIdx];
+                    chip.title = 'Nhấn để xóa từ này';
+                    chip.addEventListener('click', () => {
+                        userAnswers[index].splice(posInSentence, 1);
+                        renderQuestion(index);
+                    });
+                    answerZone.appendChild(chip);
+                });
+            }
+            qBody.appendChild(answerZone);
+
+            // Word Bank Pool
+            const poolZone = document.createElement('div');
+            poolZone.className = 'flex flex-wrap gap-2.5';
+
+            q.words.forEach((word, wordIdx) => {
+                const isUsed = selectedIndices.includes(wordIdx);
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.disabled = isUsed;
+                chip.className = isUsed
+                    ? 'px-3.5 py-2 rounded-xl bg-slate-100 text-slate-300 border border-slate-200 font-medium text-sm sm:text-base cursor-default'
+                    : 'px-3.5 py-2 rounded-xl bg-white text-slate-800 border-2 border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 font-medium text-sm sm:text-base transition-all cursor-pointer';
+                chip.textContent = word;
+
+                if (!isUsed) {
+                    chip.addEventListener('click', () => {
+                        userAnswers[index].push(wordIdx);
+                        renderQuestion(index);
+                    });
+                }
+
+                poolZone.appendChild(chip);
+            });
+            qBody.appendChild(poolZone);
+
+            // Quick Clear button if words are selected
+            if (selectedIndices.length > 0) {
+                const clearBtn = document.createElement('button');
+                clearBtn.type = 'button';
+                clearBtn.className = 'mt-4 text-xs font-semibold text-slate-400 hover:text-rose-600 transition-colors cursor-pointer';
+                clearBtn.textContent = '↺ Xóa làm lại câu này';
+                clearBtn.addEventListener('click', () => {
+                    userAnswers[index] = [];
+                    renderQuestion(index);
+                });
+                qBody.appendChild(clearBtn);
+            }
+        }
+
+        // --- Type 4: Short Paragraph Reading MCQ ---
+        function renderReadingMCQ(q, index) {
+            const passageBox = document.createElement('div');
+            passageBox.className = 'bg-slate-50 border-l-4 border-blue-500 rounded-r-2xl p-4 sm:p-5 mb-6 text-slate-700 text-sm sm:text-base leading-relaxed';
+            passageBox.textContent = q.passage;
+            qBody.appendChild(passageBox);
+
+            // Reuse MCQ options renderer below the passage
+            renderMCQ(q, index);
+        }
+
+        // ==================== NAVIGATION BUTTON HANDLERS ====================
+        function handleNextClick() {
+            if (currentIndex < QUESTIONS.length - 1) {
+                goToQuestion(currentIndex + 1);
+            } else {
+                openSubmitModal();
+            }
+        }
+
+        btnStart.addEventListener('click', startExam);
+
+        btnPrev.addEventListener('click', () => {
+            if (currentIndex > 0) {
+                goToQuestion(currentIndex - 1);
+            }
+        });
+
+        btnNext.addEventListener('click', handleNextClick);
+
+        btnSubmitTop.addEventListener('click', openSubmitModal);
+
+        function openSubmitModal() {
+            const unansweredCount = QUESTIONS.filter((_, idx) => !isQuestionAnswered(idx)).length;
+            const modalText = document.getElementById('confirm-modal-text');
+
+            if (unansweredCount > 0) {
+                modalText.textContent = `Bạn còn ${unansweredCount} câu chưa trả lời. Bạn có chắc chắn muốn nộp bài ngay không?`;
+            } else {
+                modalText.textContent = 'Bạn đã hoàn thành tất cả câu hỏi. Bạn có muốn nộp bài và xem điểm ngay không?';
+            }
+
+            confirmModal.classList.remove('hidden');
+        }
+
+        btnCancelSubmit.addEventListener('click', () => {
+            confirmModal.classList.add('hidden');
+        });
+
+        btnConfirmSubmit.addEventListener('click', () => {
+            confirmModal.classList.add('hidden');
+            finishExam(false);
+        });
+
+        btnRetry.addEventListener('click', startExam);
+
+        // ==================== SCORING & REVIEW ENGINE ====================
+        function normalizeString(str) {
+            return String(str || '')
+                .trim()
+                .replace(/\s+/g, ' ')
+                .toLowerCase();
+        }
+
+        function getFormattedUserAnswer(q, rawAnswer) {
+            if (rawAnswer === null || rawAnswer === undefined) return '';
+            if (q.type === 'rearrange') {
+                if (!Array.isArray(rawAnswer) || rawAnswer.length === 0) return '';
+                return rawAnswer.map(idx => q.words[idx]).join(' ');
+            }
+            return String(rawAnswer).trim();
+        }
+
+        function evaluateQuestion(q, rawAnswer) {
+            const formattedUser = getFormattedUserAnswer(q, rawAnswer);
+            if (!formattedUser) return false;
+
+            if (q.type === 'complete_word') {
+                return normalizeString(formattedUser) === normalizeString(q.answer);
+            }
+
+            if (q.type === 'rearrange') {
+                // Compare normalized spacing and case; allow minor trailing punctuation tolerance if needed
+                const cleanUser = normalizeString(formattedUser);
+                const cleanAns = normalizeString(q.answer);
+                return cleanUser === cleanAns;
+            }
+
+            // mcq & reading_mcq
+            return formattedUser === q.answer;
+        }
+
+        function finishExam(isTimeUp) {
+            if (isSubmitted) return;
+            isSubmitted = true;
+            clearInterval(timerInterval);
+
+            // Switch UI to Results screen
+            examScreen.classList.add('hidden');
+            confirmModal.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+
+            let correctCount = 0;
+            const wrongItems = [];
+
+            QUESTIONS.forEach((q, idx) => {
+                const isCorrect = evaluateQuestion(q, userAnswers[idx]);
+                if (isCorrect) {
+                    correctCount++;
+                } else {
+                    wrongItems.push({
+                        questionNumber: idx + 1,
+                        question: q,
+                        userAnswer: getFormattedUserAnswer(q, userAnswers[idx])
+                    });
+                }
+            });
+
+            const totalScore = correctCount * POINTS_PER_QUESTION;
+            const maxPossibleScore = QUESTIONS.length * POINTS_PER_QUESTION;
+
+            document.getElementById('result-subtitle').textContent = isTimeUp
+                ? 'Hết giờ làm bài!'
+                : 'Hoàn thành bài thi';
+            document.getElementById('final-score').textContent = totalScore;
+            document.getElementById('max-score').textContent = `/ ${maxPossibleScore}`;
+            document.getElementById('correct-count').textContent = `${correctCount}/${QUESTIONS.length}`;
+            document.getElementById('wrong-count').textContent = `${wrongItems.length}/${QUESTIONS.length}`;
+
+            const wrongSection = document.getElementById('wrong-section');
+            const wrongList = document.getElementById('wrong-list');
+            wrongList.innerHTML = '';
+
+            if (wrongItems.length === 0) {
+                wrongSection.innerHTML = `
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-3xl p-8 text-center">
+                        <div class="text-3xl mb-2">🎉</div>
+                        <h3 class="text-lg font-bold text-emerald-900 mb-1">Xuất sắc! Bạn trả lời đúng tất cả câu hỏi!</h3>
+                        <p class="text-sm text-emerald-700">Không có câu nào bị sai.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            wrongItems.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs';
+
+                const passageSnippet = item.question.passage
+                    ? `<div class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl mb-3 border-l-2 border-slate-300">${item.question.passage}</div>`
+                    : '';
+
+                const userDisplay = item.userAnswer
+                    ? `<span class="font-semibold text-rose-600">${item.userAnswer}</span>`
+                    : `<span class="italic text-slate-400">(Chưa trả lời)</span>`;
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-600">
+                            Câu ${item.questionNumber}
+                        </span>
+                        <span class="text-xs text-slate-400">0 / ${POINTS_PER_QUESTION} điểm</span>
+                    </div>
+                    ${passageSnippet}
+                    <p class="font-semibold text-slate-800 text-sm sm:text-base mb-3">${item.question.prompt}</p>
+                    <div class="space-y-1.5 text-sm bg-slate-50 rounded-xl p-3.5">
+                        <div>
+                            <span class="text-slate-500">Bạn chọn/nhập: </span>
+                            ${userDisplay}
+                        </div>
+                        <div>
+                            <span class="text-slate-500">Đáp án đúng: </span>
+                            <span class="font-bold text-emerald-600">${item.question.answer}</span>
+                        </div>
+                    </div>
+                `;
+
+                wrongList.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>
