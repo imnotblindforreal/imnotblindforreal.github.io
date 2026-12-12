@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thi thử IOE — Hệ thống Luyện thi Tiếng Anh Trực tuyến</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind Configuration for Custom Academic Light Blue Palette -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        academic: {
+                            bg: '#f0f7ff',
+                            surface: '#e0f0fe',
+                            primary: '#0284c7',
+                            hover: '#0369a1',
+                            ink: '#1e293b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Subtle academic blueprint grid background */
+        .academic-grid-bg {
+            background-color: #f0f7ff;
+            background-image: 
+                linear-gradient(to right, rgba(2, 132, 199, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(2, 132, 199, 0.06) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+
+        /* Smooth card elevation and border transition */
+        .exam-card {
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), 
+                        box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 0.25s ease;
+        }
+
+        .exam-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(2, 132, 199, 0.1), 
+                        0 8px 10px -6px rgba(2, 132, 199, 0.06);
+            border-color: #0284c7;
+        }
+    </style>
+</head>
+<body class="academic-grid-bg text-academic-ink min-h-screen flex flex-col justify-between antialiased selection:bg-sky-200 selection:text-sky-900">
+
+    <!-- Top Academic Accent Bar -->
+    <div class="w-full h-1.5 bg-gradient-to-r from-sky-400 via-academic-primary to-academic-hover"></div>
+
+    <!-- Main Container -->
+    <main class="flex-grow flex flex-col justify-center items-center px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <div class="w-full max-w-4xl mx-auto">
+            
+            <!-- Academic Hero Header -->
+            <header class="text-center mb-12 sm:mb-14">
+                <!-- Minimalist Academic Crest / Emblem -->
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-academic-surface border border-sky-200 text-academic-primary shadow-sm mb-5">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+                    </svg>
+                </div>
+
+                <!-- Academic Portal Pill -->
+                <div class="mb-3">
+                    <span class="inline-block px-3.5 py-1 text-xs font-semibold tracking-wider uppercase text-academic-hover bg-academic-surface border border-sky-200/80 rounded-full">
+                        Cổng Luyện Thi Tiếng Anh Trực Tuyến
+                    </span>
+                </div>
+
+                <!-- Main Page Title -->
+                <h1 class="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-academic-ink mb-4">
+                    Thi thử <span class="text-academic-primary">IOE</span>
+                </h1>
+
+                <!-- Refined Subtitle -->
+                <p class="max-w-xl mx-auto text-base sm:text-lg text-slate-600 leading-relaxed">
+                    Hệ thống đề thi mô phỏng chuẩn cấu trúc Olympic Tiếng Anh trên Internet — Đánh giá năng lực và rèn luyện kỹ năng làm bài chính xác.
+                </p>
+            </header>
+
+            <!-- Strict 2-Card Exam Selection Grid -->
+            <section aria-label="Danh sách đề thi thử" class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+                
+                <!-- Card 1: Đề thi thử IOE cấp trường lớp 8 -->
+                <a href="thithul8captruong.html" 
+                   class="exam-card group relative flex flex-col justify-between bg-white rounded-2xl border border-sky-200/90 p-7 sm:p-8 shadow-sm focus:outline-none focus:ring-4 focus:ring-sky-500/20">
+                    
+                    <div>
+                        <!-- Top Card Row: Exam Index & Icon -->
+                        <div class="flex items-center justify-between mb-6">
+                            <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold tracking-wide uppercase bg-academic-surface text-academic-hover">
+                                Đề thi 01
+                            </span>
+                            <div class="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-academic-primary group-hover:bg-academic-primary group-hover:text-white transition-colors duration-200">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Exam Title -->
+                        <h2 class="font-display text-xl sm:text-2xl font-bold text-academic-ink group-hover:text-academic-primary transition-colors duration-200 mb-3 leading-snug">
+                            Đề thi thử IOE cấp trường lớp 8
+                        </h2>
+
+                        <!-- Brief Description -->
+                        <p class="text-sm text-slate-600 leading-relaxed mb-6">
+                            Bài thi tổng hợp kiến thức ngữ pháp, từ vựng và kỹ năng đọc hiểu bám sát khung chương trình thi chính thức cấp trường.
+                        </p>
+
+                        <!-- Metadata Tags -->
+                        <div class="flex flex-wrap gap-2 mb-8">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-academic-bg text-slate-700 border border-sky-100">
+                                <svg class="w-3.5 h-3.5 text-academic-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                200 câu hỏi
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-academic-bg text-slate-700 border border-sky-100">
+                                <svg class="w-3.5 h-3.5 text-academic-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                30 phút
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-academic-bg text-slate-700 border border-sky-100">
+                                <svg class="w-3.5 h-3.5 text-academic-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+                                </svg>
+                                Khối 8
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- CTA Footer inside Card -->
+                    <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+                        <span class="inline-flex items-center justify-center w-full py-3 px-5 rounded-xl text-sm font-semibold text-white bg-academic-primary group-hover:bg-academic-hover transition-colors duration-200 shadow-sm">
+                            <span>Bắt đầu làm bài</span>
+                            <svg class="w-4 h-4 ml-2 transform group-hover:translate-x-1 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                            </svg>
+                        </span>
+                    </div>
+                </a>
+
+                <!-- Card 2: Thi thử IOE - Chuyên đề General Knowledge -->
+                <a href="thithul8generalknowledge.html" 
+                   class="exam-card group relative flex flex-col justify-between bg-white rounded-2xl border border-sky-200/90 p-7 sm:p-8 shadow-sm focus:outline-none focus:ring-4 focus:ring-sky-500/20">
+                    
+                    <div>
+                        <!-- Top Card Row: Exam Index & Icon -->
+                        <div class="flex items-center justify-between mb-6">
+                            <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold tracking-wide uppercase bg-academic-surface text-academic-hover">
+                                Đề thi 02
+                            </span>
+                            <div class="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-academic-primary group-hover:bg-academic-primary group-hover:text-white transition-colors duration-200">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Exam Title -->
+                        <h2 class="font-display text-xl sm:text-2xl font-bold text-academic-ink group-hover:text-academic-primary transition-colors duration-200 mb-3 leading-snug">
+                            Thi thử IOE - Chuyên đề General Knowledge
+                        </h2>
+
+                        <!-- Brief Description -->
+                        <p class="text-sm text-slate-600 leading-relaxed mb-6">
+                            Luyện tập chuyên sâu hệ thống câu hỏi kiến thức văn hóa, địa lý, khoa học và xã hội bằng tiếng Anh thường gặp trong kỳ thi IOE.
+                        </p>
+
+                        <!-- Metadata Tags -->
+                        <div class="flex flex-wrap gap-2 mb-8">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-academic-bg text-slate-700 border border-sky-100">
+                                <svg class="w-3.5 h-3.5 text-academic-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                                </svg>
+                                Chuyên đề Kiến thức chung
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-academic-bg text-slate-700 border border-sky-100">
+                                <svg class="w-3.5 h-3.5 text-academic-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+                                </svg>
+                                Khối 8
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- CTA Footer inside Card -->
+                    <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+                        <span class="inline-flex items-center justify-center w-full py-3 px-5 rounded-xl text-sm font-semibold text-white bg-academic-primary group-hover:bg-academic-hover transition-colors duration-200 shadow-sm">
+                            <span>Bắt đầu làm bài</span>
+                            <svg class="w-4 h-4 ml-2 transform group-hover:translate-x-1 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                            </svg>
+                        </span>
+                    </div>
+                </a>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- Minimal Academic Footer -->
+    <footer class="py-6 px-4 border-t border-sky-200/70 bg-white/60 backdrop-blur-sm">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p class="font-medium text-slate-600">
+                Thi thử IOE &mdash; Tài nguyên Luyện thi Tiếng Anh Học thuật
+            </p>
+            <p id="footer-year">
+                &copy; 2026 Hệ thống Ôn luyện Trực tuyến
+            </p>
+        </div>
+    </footer>
+
+    <!-- Vanilla JS for subtle enhancement (Keyboard shortcut 1 & 2 support + current year) -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Update year automatically if needed
+            const yearEl = document.getElementById('footer-year');
+            if (yearEl) {
+                const currentYear = new Date().getFullYear();
+                yearEl.innerHTML = `&copy; ${currentYear} Hệ thống Ôn luyện Trực tuyến`;
+            }
+
+            // Keyboard accessibility shortcut: Press '1' or '2' to focus/trigger the two exam cards
+            const cards = document.querySelectorAll('.exam-card');
+            document.addEventListener('keydown', (e) => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+                if (e.key === '1' && cards[0]) {
+                    cards[0].focus();
+                } else if (e.key === '2' && cards[1]) {
+                    cards[1].focus();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
