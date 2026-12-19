@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PyStudio — Python IDE</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            ide: {
+              bg: '#0f111a',
+              panel: '#181a25',
+              panelHover: '#1f2232',
+              border: '#2a2d3e',
+              accent: '#61afef',
+              emerald: '#10b981',
+              rose: '#f43f5e',
+              amber: '#f59e0b',
+              text: '#e2e8f0',
+              muted: '#8b94a8'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', '"Fira Code"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- CodeMirror 5.65.16 CSS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/lint/lint.min.css" />
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    /* CodeMirror full-height & font styling */
+    .CodeMirror {
+      height: 100% !important;
+      width: 100%;
+      font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+      line-height: 1.6;
+      background: #0f111a;
+      color: #e2e8f0;
+    }
+    html:not(.dark) .CodeMirror {
+      background: #ffffff;
+      color: #1e293b;
+    }
+    .CodeMirror-gutters {
+      background: #0f111a !important;
+      border-right: 1px solid #2a2d3e !important;
+    }
+    html:not(.dark) .CodeMirror-gutters {
+      background: #f8fafc !important;
+      border-right: 1px solid #e2e8f0 !important;
+    }
+    .CodeMirror-activeline-background {
+      background: rgba(97, 175, 239, 0.08) !important;
+    }
+    .CodeMirror-selected {
+      background: rgba(97, 175, 239, 0.22) !important;
+    }
+    .CodeMirror-lint-tooltip {
+      background: #181a25 !important;
+      color: #fda4af !important;
+      border: 1px solid #f43f5e !important;
+      border-radius: 6px !important;
+      font-family: 'JetBrains Mono', monospace !important;
+      font-size: 12px !important;
+      padding: 6px 10px !important;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4) !important;
+      z-index: 1000 !important;
+    }
+
+    /* Resizer handles */
+    #resizer {
+      background: #2a2d3e;
+      transition: background 0.15s ease;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+    html:not(.dark) #resizer {
+      background: #e2e8f0;
+    }
+    #resizer:hover, #resizer.dragging {
+      background: #61afef;
+    }
+    @media (min-width: 768px) {
+      #resizer {
+        width: 5px;
+        height: 100%;
+        cursor: col-resize;
+      }
+    }
+    @media (max-width: 767px) {
+      #resizer {
+        width: 100%;
+        height: 6px;
+        cursor: row-resize;
+      }
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2a2d3e;
+      border-radius: 4px;
+    }
+    html:not(.dark) ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Tab bar horizontal scroll without ugly bar */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Toast animation */
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter {
+      animation: slideUpFade 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-ide-bg dark:text-ide-text flex flex-col h-screen font-sans select-none">
+
+  <!-- TOP HEADER BAR -->
+  <header class="flex items-center justify-between gap-2 px-3 py-2 bg-white dark:bg-ide-panel border-b border-slate-200 dark:border-ide-border shrink-0 flex-wrap">
+    <!-- Left: Logo + Status Pill -->
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center shadow-md shadow-blue-500/20">
+          <!-- Python-inspired code icon -->
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+        </div>
+        <span class="font-bold text-base tracking-tight">Py<span class="text-ide-accent">Studio</span></span>
+      </div>
+
+      <!-- Status Pill -->
+      <div id="statusPill" class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20">
+        <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+        <span id="statusText">Loading Pyodide...</span>
+      </div>
+    </div>
+
+    <!-- Right: Action Buttons -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <!-- Run Button -->
+      <button id="runBtn" disabled
+        class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-semibold bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed text-white shadow-sm shadow-emerald-500/20 transition cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+        <span>Run</span>
+        <kbd id="runShortcutBadge" class="hidden md:inline-block text-[10px] font-mono bg-black/20 px-1.5 py-0.5 rounded">Ctrl+↵</kbd>
+      </button>
+
+      <!-- Templates Dropdown -->
+      <div class="relative">
+        <button id="templatesBtn"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-ide-bg dark:hover:bg-ide-panelHover border border-slate-200 dark:border-ide-border transition cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-ide-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+          <span class="hidden sm:inline">Templates</span>
+          <svg class="w-3 h-3 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </button>
+        <div id="templatesMenu" class="hidden absolute right-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-ide-panel border border-slate-200 dark:border-ide-border shadow-xl z-50 py-1.5 text-sm">
+          <button data-template="hello" class="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-ide-panelHover flex items-center justify-between transition">
+            <span>Hello World</span>
+            <span class="text-[10px] text-ide-muted font-mono">basics</span>
+          </button>
+          <button data-template="guessing" class="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-ide-panelHover flex items-center justify-between transition">
+            <span>Guessing Game</span>
+            <span class="text-[10px] text-amber-500 font-mono">input()</span>
+          </button>
+          <button data-template="fibonacci" class="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-ide-panelHover flex items-center justify-between transition">
+            <span>Fibonacci & Math</span>
+            <span class="text-[10px] text-emerald-500 font-mono">algo</span>
+          </button>
+          <button data-template="json" class="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-ide-panelHover flex items-center justify-between transition">
+            <span>JSON & Data</span>
+            <span class="text-[10px] text-ide-accent font-mono">stdlib</span>
+          </button>
+          <button data-template="matplotlib" class="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-ide-panelHover flex items-center justify-between transition">
+            <span>Matplotlib Sine Wave</span>
+            <span class="text-[10px] text-purple-400 font-mono">plot</span>
+          </button>
+          <button data-template="pillow" class="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-ide-panelHover flex items-center justify-between transition">
+            <span>PIL Generated Art</span>
+            <span class="text-[10px] text-pink-400 font-mono">image</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Packages Button -->
+      <button id="packagesBtn"
+        class="relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-ide-bg dark:hover:bg-ide-panelHover border border-slate-200 dark:border-ide-border transition cursor-pointer"
+        title="Manage Packages">
+        <svg class="w-3.5 h-3.5 text-ide-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+        <span class="hidden sm:inline">Packages</span>
+        <span id="pkgCountBadge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-ide-accent text-slate-950">0</span>
+      </button>
+
+      <!-- Download .py Button -->
+      <button id="downloadBtn"
+        class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-ide-bg dark:hover:bg-ide-panelHover border border-slate-200 dark:border-ide-border transition cursor-pointer"
+        title="Download active file (.py)">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+      </button>
+
+      <!-- Font Size Controls -->
+      <div class="hidden sm:flex items-center rounded-lg bg-slate-100 dark:bg-ide-bg border border-slate-200 dark:border-ide-border overflow-hidden text-xs">
+        <button id="fontDecBtn" class="px-2 py-1.5 hover:bg-slate-200 dark:hover:bg-ide-panelHover transition cursor-pointer" title="Decrease font size">A-</button>
+        <span id="fontSizeLabel" class="px-1.5 font-mono text-[11px] opacity-75">14</span>
+        <button id="fontIncBtn" class="px-2 py-1.5 hover:bg-slate-200 dark:hover:bg-ide-panelHover transition cursor-pointer" title="Increase font size">A+</button>
+      </div>
+
+      <!-- Theme Toggle -->
+      <button id="themeToggleBtn"
+        class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-ide-bg dark:hover:bg-ide-panelHover border border-slate-200 dark:border-ide-border transition cursor-pointer"
+        title="Toggle light/dark theme">
+        <svg id="sunIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+        <svg id="moonIcon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+      </button>
+
+      <!-- Clear Editor Button -->
+      <button id="clearEditorBtn"
+        class="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-500/15 hover:text-ide-rose dark:bg-ide-bg dark:hover:bg-rose-500/20 border border-slate-200 dark:border-ide-border transition cursor-pointer"
+        title="Clear active editor">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN SPLIT WORKSPACE -->
+  <main id="workspace" class="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden relative">
+
+    <!-- LEFT / TOP: EDITOR PANEL -->
+    <section id="editorPanel" class="flex flex-col min-w-0 min-h-0 relative" style="flex: 0 0 58%;">
+      <!-- Tab Bar -->
+      <div class="flex items-center gap-1 px-2 pt-1.5 bg-slate-100 dark:bg-ide-panel border-b border-slate-200 dark:border-ide-border shrink-0">
+        <div id="tabList" class="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0"></div>
+        <button id="newTabBtn"
+          class="ml-1 mb-1 p-1 rounded-md text-slate-500 hover:text-slate-900 dark:text-ide-muted dark:hover:text-white hover:bg-slate-200 dark:hover:bg-ide-panelHover transition cursor-pointer shrink-0"
+          title="New Python file">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </button>
+      </div>
+
+      <!-- CodeMirror Editor Container -->
+      <div class="flex-1 min-h-0 relative overflow-hidden">
+        <textarea id="codeEditor" class="hidden"></textarea>
+
+        <!-- Loading Overlay -->
+        <div id="loadingOverlay" class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-50/90 dark:bg-ide-bg/90 backdrop-blur-sm transition-opacity duration-300">
+          <div class="w-10 h-10 border-4 border-ide-accent/30 border-t-ide-accent rounded-full animate-spin mb-4"></div>
+          <p class="font-semibold text-sm mb-1">Initializing Python Runtime</p>
+          <p id="loadingSubtext" class="text-xs text-slate-500 dark:text-ide-muted font-mono">Loading Pyodide...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- DRAGGABLE RESIZER -->
+    <div id="resizer" title="Drag to resize"></div>
+
+    <!-- RIGHT / BOTTOM: CONSOLE PANEL -->
+    <section id="consolePanel" class="flex-1 flex flex-col min-w-0 min-h-0 bg-[#0b0d14] text-slate-100">
+      <!-- Console Header -->
+      <div class="flex items-center justify-between px-3 py-1.5 bg-[#12141f] border-b border-ide-border shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Output</span>
+          <span id="execTimeBadge" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400"></span>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="copyOutputBtn" class="px-2 py-1 rounded text-[11px] font-medium text-slate-400 hover:text-white hover:bg-white/10 transition cursor-pointer" title="Copy output">Copy</button>
+          <button id="clearOutputBtn" class="px-2 py-1 rounded text-[11px] font-medium text-slate-400 hover:text-white hover:bg-white/10 transition cursor-pointer" title="Clear output">Clear</button>
+        </div>
+      </div>
+
+      <!-- Output Stream -->
+      <div id="consoleOutput" class="flex-1 overflow-y-auto p-3 font-mono text-sm leading-relaxed space-y-0.5 whitespace-pre-wrap break-words">
+        <div class="text-slate-500 italic text-xs">Output will appear here when you run your code...</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PACKAGE MANAGER MODAL -->
+  <div id="packagesModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-ide-panel border border-slate-200 dark:border-ide-border shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-ide-border">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-ide-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+          <h2 class="font-semibold text-base">Package Manager</h2>
+        </div>
+        <button id="closePackagesModal" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-ide-panelHover transition cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto">
+        <p class="text-xs text-slate-500 dark:text-ide-muted">
+          Install pure-Python packages from PyPI or Pyodide built-ins (e.g., <code class="text-ide-accent">numpy</code>, <code class="text-ide-accent">pandas</code>, <code class="text-ide-accent">sympy</code>, <code class="text-ide-accent">requests</code>). Installed packages auto-restore on reload.
+        </p>
+
+        <form id="installPkgForm" class="flex gap-2">
+          <input id="pkgInput" type="text" placeholder="Enter package name..."
+            class="flex-1 px-3 py-2 rounded-lg text-sm bg-slate-100 dark:bg-ide-bg border border-slate-200 dark:border-ide-border focus:outline-none focus:ring-2 focus:ring-ide-accent" />
+          <button id="installPkgBtn" type="submit"
+            class="px-4 py-2 rounded-lg text-sm font-semibold bg-ide-accent hover:bg-blue-500 text-slate-950 transition cursor-pointer disabled:opacity-50">
+            Install
+          </button>
+        </form>
+
+        <div id="pkgStatusMsg" class="hidden text-xs rounded-lg px-3 py-2 font-mono"></div>
+
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-ide-muted mb-2">Installed Packages</h3>
+          <div id="installedPkgList" class="space-y-1.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM CLEAR MODAL -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-ide-panel border border-slate-200 dark:border-ide-border shadow-2xl p-5">
+      <h3 class="font-semibold text-base mb-2">Clear Active File?</h3>
+      <p class="text-sm text-slate-500 dark:text-ide-muted mb-5">This will remove all code in the currently open tab. You can still use Undo (Ctrl/Cmd+Z).</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancelClearBtn" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 dark:bg-ide-bg hover:bg-slate-200 dark:hover:bg-ide-panelHover transition cursor-pointer">Cancel</button>
+        <button id="confirmClearBtn" class="px-4 py-2 rounded-lg text-sm font-semibold bg-ide-rose hover:bg-rose-600 text-white transition cursor-pointer">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMAGE LIGHTBOX MODAL -->
+  <div id="imageLightboxModal" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/85 backdrop-blur-md p-4">
+    <div class="w-full max-w-5xl flex items-center justify-between mb-3 px-1">
+      <div class="flex items-center gap-3 min-w-0">
+        <span id="lightboxTitle" class="text-sm font-mono font-semibold text-white truncate">image.png</span>
+        <span id="lightboxDims" class="text-xs font-mono text-slate-400"></span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="lightboxDownloadBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-600 text-white transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Download
+        </button>
+        <button id="closeLightboxBtn" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition cursor-pointer" title="Close (Esc)">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+    </div>
+    <div class="relative flex items-center justify-center max-w-5xl max-h-[82vh] overflow-auto rounded-xl bg-white p-2 shadow-2xl">
+      <img id="lightboxImg" src="" alt="Preview" class="max-w-full max-h-[78vh] object-contain rounded" />
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- CodeMirror 5.65.16 JS & Addons -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/lint/lint.min.js"></script>
+
+  <!-- Pyodide v0.26.4 -->
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+
+  <script>
+    // =========================================================
+    // CONSTANTS & TEMPLATES
+    // =========================================================
+    const STORAGE_KEYS = {
+      FILES: 'pystudio_files_v1',
+      ACTIVE_TAB: 'pystudio_active_tab_v1',
+      PACKAGES: 'pystudio_packages_v1',
+      THEME: 'pystudio_theme_v1',
+      FONT_SIZE: 'pystudio_font_size_v1'
+    };
+
+    const TEMPLATES = {
+      hello: `# Welcome to PyStudio!
+# Press Ctrl+Enter (or Cmd+Enter) to run your code.
+
+def greet(name):
+    return f"Hello, {name}! Welcome to PyStudio."
+
+print(greet("Developer"))
+print("Running Python in your browser with Pyodide!")
+`,
+      guessing: `# Interactive Guessing Game (demonstrates input())
+import random
+
+secret = random.randint(1, 10)
+print("I picked a number between 1 and 10. You have 3 tries!")
+
+for attempt in range(1, 4):
+    raw = input(f"Attempt {attempt}/3 - Your guess: ")
+    if raw is None:
+        print("Game cancelled.")
+        break
+    try:
+        guess = int(raw)
+    except ValueError:
+        print("Please enter a valid integer.")
+        continue
+
+    if guess == secret:
+        print(f"🎉 Correct! The number was {secret}.")
+        break
+    elif guess < secret:
+        print("Too low!")
+    else:
+        print("Too high!")
+else:
+    print(f"Out of tries! The secret number was {secret}.")
+`,
+      fibonacci: `# Fibonacci Sequence & Math
+import math
+
+def fibonacci(n):
+    seq = [0, 1]
+    while len(seq) < n:
+        seq.append(seq[-1] + seq[-2])
+    return seq[:n]
+
+nums = fibonacci(12)
+print("First 12 Fibonacci numbers:")
+print(nums)
+
+print(f"\\nGolden ratio approx: {nums[-1] / nums[-2]:.6f}")
+print(f"Actual phi:          {(1 + math.sqrt(5)) / 2:.6f}")
+`,
+      json: `# JSON & Data Processing
+import json
+
+data = [
+    {"name": "Alice", "role": "Engineer", "score": 94},
+    {"name": "Bob", "role": "Designer", "score": 88},
+    {"name": "Charlie", "role": "Scientist", "score": 97}
+]
+
+formatted = json.dumps(data, indent=2)
+print("Formatted JSON:")
+print(formatted)
+
+top = max(data, key=lambda x: x["score"])
+print(f"\\nTop scorer: {top['name']} ({top['role']}) with {top['score']} points.")
+`,
+      matplotlib: `# Matplotlib Sine & Cosine Plot
+import numpy as np
+import matplotlib.pyplot as plt
+
+x = np.linspace(0, 2 * np.pi, 300)
+y_sin = np.sin(x)
+y_cos = np.cos(x)
+
+plt.figure(figsize=(8, 4.5), dpi=120)
+plt.plot(x, y_sin, label='sin(x)', color='#3b82f6', linewidth=2.5)
+plt.plot(x, y_cos, label='cos(x)', color='#10b981', linewidth=2.5, linestyle='--')
+plt.title('Sine & Cosine Waves', fontsize=14, fontweight='bold')
+plt.xlabel('x (radians)')
+plt.ylabel('Amplitude')
+plt.grid(True, alpha=0.3)
+plt.legend()
+plt.tight_layout()
+plt.show()
+`,
+      pillow: `# PIL / Pillow Generated Gradient Art
+from PIL import Image, ImageDraw
+
+width, height = 400, 240
+img = Image.new("RGB", (width, height))
+draw = ImageDraw.Draw(img)
+
+for y in range(height):
+    for x in range(width):
+        r = int(255 * x / width)
+        g = int(255 * y / height)
+        b = int(200 - 150 * x / width)
+        img.putpixel((x, y), (r, g, b))
+
+draw.ellipse((130, 50, 270, 190), outline=(255, 255, 255), width=5)
+draw.text((155, 112), "PyStudio!", fill=(255, 255, 255))
+
+img.show()
+`
+    };
+
+    // =========================================================
+    // STATE
+    // =========================================================
+    let pyodide = null;
+    let editor = null;
+    let isRunning = false;
+    let files = loadJSON(STORAGE_KEYS.FILES, [{ id: 'file_1', name: 'main.py', content: TEMPLATES.hello }]);
+    let activeTabId = localStorage.getItem(STORAGE_KEYS.ACTIVE_TAB) || files[0].id;
+    let installedPackages = loadJSON(STORAGE_KEYS.PACKAGES, []);
+    let fontSize = parseInt(localStorage.getItem(STORAGE_KEYS.FONT_SIZE), 10) || 14;
+    let isDark = (localStorage.getItem(STORAGE_KEYS.THEME) || 'dark') === 'dark';
+
+    // =========================================================
+    // DOM REFERENCES
+    // =========================================================
+    const el = {
+      statusPill: document.getElementById('statusPill'),
+      statusDot: document.getElementById('statusDot'),
+      statusText: document.getElementById('statusText'),
+      runBtn: document.getElementById('runBtn'),
+      runShortcutBadge: document.getElementById('runShortcutBadge'),
+      templatesBtn: document.getElementById('templatesBtn'),
+      templatesMenu: document.getElementById('templatesMenu'),
+      packagesBtn: document.getElementById('packagesBtn'),
+      pkgCountBadge: document.getElementById('pkgCountBadge'),
+      downloadBtn: document.getElementById('downloadBtn'),
+      fontDecBtn: document.getElementById('fontDecBtn'),
+      fontIncBtn: document.getElementById('fontIncBtn'),
+      fontSizeLabel: document.getElementById('fontSizeLabel'),
+      themeToggleBtn: document.getElementById('themeToggleBtn'),
+      sunIcon: document.getElementById('sunIcon'),
+      moonIcon: document.getElementById('moonIcon'),
+      clearEditorBtn: document.getElementById('clearEditorBtn'),
+      tabList: document.getElementById('tabList'),
+      newTabBtn: document.getElementById('newTabBtn'),
+      loadingOverlay: document.getElementById('loadingOverlay'),
+      loadingSubtext: document.getElementById('loadingSubtext'),
+      consoleOutput: document.getElementById('consoleOutput'),
+      execTimeBadge: document.getElementById('execTimeBadge'),
+      copyOutputBtn: document.getElementById('copyOutputBtn'),
+      clearOutputBtn: document.getElementById('clearOutputBtn'),
+      packagesModal: document.getElementById('packagesModal'),
+      closePackagesModal: document.getElementById('closePackagesModal'),
+      installPkgForm: document.getElementById('installPkgForm'),
+      pkgInput: document.getElementById('pkgInput'),
+      installPkgBtn: document.getElementById('installPkgBtn'),
+      pkgStatusMsg: document.getElementById('pkgStatusMsg'),
+      installedPkgList: document.getElementById('installedPkgList'),
+      confirmModal: document.getElementById('confirmModal'),
+      cancelClearBtn: document.getElementById('cancelClearBtn'),
+      confirmClearBtn: document.getElementById('confirmClearBtn'),
+      imageLightboxModal: document.getElementById('imageLightboxModal'),
+      lightboxTitle: document.getElementById('lightboxTitle'),
+      lightboxDims: document.getElementById('lightboxDims'),
+      lightboxImg: document.getElementById('lightboxImg'),
+      lightboxDownloadBtn: document.getElementById('lightboxDownloadBtn'),
+      closeLightboxBtn: document.getElementById('closeLightboxBtn'),
+      toastContainer: document.getElementById('toastContainer'),
+      workspace: document.getElementById('workspace'),
+      editorPanel: document.getElementById('editorPanel'),
+      resizer: document.getElementById('resizer')
+    };
+
+    let currentLightboxDataUrl = '';
+    let currentLightboxFilename = 'image.png';
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveFiles() {
+      localStorage.setItem(STORAGE_KEYS.FILES, JSON.stringify(files));
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_TAB, activeTabId);
+    }
+
+    function getActiveFile() {
+      return files.find(f => f.id === activeTabId) || files[0];
+    }
+
+    function showToast(msg, type = 'info') {
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-ide-panel text-white border-ide-border',
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500'
+      };
+      toast.className = `toast-enter px-3.5 py-2 rounded-lg text-xs font-medium border shadow-lg ${colors[type] || colors.info}`;
+      toast.textContent = msg;
+      el.toastContainer.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 2200);
+    }
+
+    function setStatus(state, text) {
+      el.statusText.textContent = text;
+      el.statusPill.className = 'hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-medium border ';
+      el.statusDot.className = 'w-2 h-2 rounded-full ';
+      if (state === 'loading') {
+        el.statusPill.className += 'bg-amber-500/10 text-amber-500 border-amber-500/20';
+        el.statusDot.className += 'bg-amber-500 animate-pulse';
+      } else if (state === 'ready') {
+        el.statusPill.className += 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20';
+        el.statusDot.className += 'bg-emerald-500';
+      } else if (state === 'running') {
+        el.statusPill.className += 'bg-blue-500/10 text-ide-accent border-blue-500/20';
+        el.statusDot.className += 'bg-ide-accent animate-pulse';
+      } else {
+        el.statusPill.className += 'bg-rose-500/10 text-ide-rose border-rose-500/20';
+        el.statusDot.className += 'bg-ide-rose';
+      }
+    }
+
+    // Console Output Helper
+    function clearConsolePlaceholder() {
+      const ph = el.consoleOutput.querySelector('.italic');
+      if (ph && el.consoleOutput.children.length === 1) {
+        el.consoleOutput.innerHTML = '';
+      }
+    }
+
+    function appendOutput(text, type = 'stdout') {
+      clearConsolePlaceholder();
+      const line = document.createElement('div');
+      if (type === 'stderr') {
+        line.className = 'text-rose-400';
+      } else if (type === 'system') {
+        line.className = 'text-cyan-400 text-xs';
+      } else if (type === 'input') {
+        line.className = 'text-amber-400';
+      } else {
+        line.className = 'text-slate-100';
+      }
+      line.textContent = text;
+      el.consoleOutput.appendChild(line);
+      el.consoleOutput.scrollTop = el.consoleOutput.scrollHeight;
+    }
+
+    function downloadDataUrl(dataUrl, filename) {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast(`Downloaded ${filename}`, 'success');
+    }
+
+    function openLightbox(dataUrl, filename, dimsText) {
+      currentLightboxDataUrl = dataUrl;
+      currentLightboxFilename = filename;
+      el.lightboxImg.src = dataUrl;
+      el.lightboxTitle.textContent = filename;
+      el.lightboxDims.textContent = dimsText || '';
+      el.imageLightboxModal.classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      el.imageLightboxModal.classList.add('hidden');
+      el.lightboxImg.src = '';
+    }
+
+    function appendImageOutput(dataUrl, filename = 'image.png', mime = 'image/png') {
+      clearConsolePlaceholder();
+
+      const card = document.createElement('div');
+      card.className = 'my-2 rounded-xl overflow-hidden border border-ide-border bg-ide-panel shadow-lg max-w-full';
+
+      // Header bar
+      const header = document.createElement('div');
+      header.className = 'flex items-center justify-between gap-2 px-3 py-2 bg-[#12141f] border-b border-ide-border text-xs';
+
+      const meta = document.createElement('div');
+      meta.className = 'flex items-center gap-2 min-w-0';
+      const fileBadge = document.createElement('span');
+      fileBadge.className = 'font-mono font-semibold text-slate-200 truncate';
+      fileBadge.textContent = filename;
+      const dimsBadge = document.createElement('span');
+      dimsBadge.className = 'text-[10px] font-mono text-ide-muted shrink-0';
+      dimsBadge.textContent = '';
+      meta.appendChild(fileBadge);
+      meta.appendChild(dimsBadge);
+
+      const actions = document.createElement('div');
+      actions.className = 'flex items-center gap-1.5 shrink-0';
+
+      // Copy Image Button
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'flex items-center gap-1 px-2 py-1 rounded-md bg-ide-bg hover:bg-ide-panelHover border border-ide-border text-slate-300 hover:text-white transition cursor-pointer';
+      copyBtn.title = 'Copy image to clipboard';
+      copyBtn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span class="hidden sm:inline">Copy</span>`;
+      copyBtn.addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard && window.ClipboardItem) {
+            const res = await fetch(dataUrl);
+            const blob = await res.blob();
+            const pngBlob = blob.type === 'image/png' ? blob : await new Promise((resolve) => {
+              const imgTmp = new Image();
+              imgTmp.onload = () => {
+                const c = document.createElement('canvas');
+                c.width = imgTmp.naturalWidth;
+                c.height = imgTmp.naturalHeight;
+                c.getContext('2d').drawImage(imgTmp, 0, 0);
+                c.toBlob(resolve, 'image/png');
+              };
+              imgTmp.src = dataUrl;
+            });
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+            showToast('Image copied to clipboard!', 'success');
+          } else {
+            showToast('Clipboard image copy not supported in this browser', 'error');
+          }
+        } catch (err) {
+          showToast('Could not copy image to clipboard', 'error');
+        }
+      });
+
+      // Zoom / Lightbox Button
+      const zoomBtn = document.createElement('button');
+      zoomBtn.type = 'button';
+      zoomBtn.className = 'flex items-center gap-1 px-2 py-1 rounded-md bg-ide-bg hover:bg-ide-panelHover border border-ide-border text-slate-300 hover:text-white transition cursor-pointer';
+      zoomBtn.title = 'Open fullscreen preview';
+      zoomBtn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg><span class="hidden sm:inline">Zoom</span>`;
+      zoomBtn.addEventListener('click', () => openLightbox(dataUrl, filename, dimsBadge.textContent));
+
+      // Download Button
+      const dlBtn = document.createElement('button');
+      dlBtn.type = 'button';
+      dlBtn.className = 'flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/30 text-emerald-400 font-semibold transition cursor-pointer';
+      dlBtn.title = `Download ${filename}`;
+      dlBtn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg><span class="hidden sm:inline">Download</span>`;
+      dlBtn.addEventListener('click', () => downloadDataUrl(dataUrl, filename));
+
+      actions.appendChild(copyBtn);
+      actions.appendChild(zoomBtn);
+      actions.appendChild(dlBtn);
+      header.appendChild(meta);
+      header.appendChild(actions);
+
+      // Image body with clean white backing so transparent plots stay crisp
+      const imgWrap = document.createElement('div');
+      imgWrap.className = 'p-3 bg-white flex items-center justify-center cursor-zoom-in';
+      const img = document.createElement('img');
+      img.src = dataUrl;
+      img.alt = filename;
+      img.className = 'max-w-full h-auto rounded shadow-sm';
+      img.addEventListener('load', () => {
+        if (img.naturalWidth && img.naturalHeight) {
+          dimsBadge.textContent = `${img.naturalWidth}×${img.naturalHeight}`;
+        }
+      });
+      img.addEventListener('click', () => openLightbox(dataUrl, filename, dimsBadge.textContent));
+      imgWrap.appendChild(img);
+
+      card.appendChild(header);
+      card.appendChild(imgWrap);
+      el.consoleOutput.appendChild(card);
+      el.consoleOutput.scrollTop = el.consoleOutput.scrollHeight;
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', isDark);
+      if (el.sunIcon && el.moonIcon) {
+        el.sunIcon.classList.toggle('hidden', !isDark);
+        el.moonIcon.classList.toggle('hidden', isDark);
+      }
+      if (editor) {
+        editor.setOption('theme', isDark ? 'material-darker' : 'default');
+      }
+      localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+    }
+
+    function applyFontSize() {
+      el.fontSizeLabel.textContent = fontSize;
+      if (editor) {
+        editor.getWrapperElement().style.fontSize = `${fontSize}px`;
+        editor.refresh();
+      }
+      el.consoleOutput.style.fontSize = `${Math.max(12, fontSize - 1)}px`;
+      localStorage.setItem(STORAGE_KEYS.FONT_SIZE, fontSize);
+    }
+
+    // =========================================================
+    // MULTI-FILE TABS
+    // =========================================================
+    function renderTabs() {
+      el.tabList.innerHTML = '';
+      files.forEach(file => {
+        const isActive = file.id === activeTabId;
+        const tab = document.createElement('div');
+        tab.className = `group flex items-center gap-2 px-3 py-1.5 rounded-t-lg text-xs font-medium cursor-pointer border-t border-x transition shrink-0 ${
+          isActive
+            ? 'bg-white dark:bg-ide-bg text-slate-900 dark:text-white border-slate-200 dark:border-ide-border'
+            : 'bg-transparent text-slate-500 dark:text-ide-muted border-transparent hover:bg-slate-200/70 dark:hover:bg-ide-panelHover'
+        }`;
+
+        const icon = document.createElement('span');
+        icon.className = 'text-ide-accent font-mono text-[10px] font-bold';
+        icon.textContent = 'PY';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = file.name;
+        nameSpan.className = 'max-w-[120px] truncate';
+        nameSpan.title = 'Double-click to rename';
+
+        // Double-click to rename
+        nameSpan.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.value = file.name;
+          input.className = 'w-24 px-1 py-0 text-xs bg-slate-100 dark:bg-ide-panel border border-ide-accent rounded outline-none text-slate-900 dark:text-white';
+          nameSpan.replaceWith(input);
+          input.focus();
+          input.select();
+
+          const commit = () => {
+            let newName = input.value.trim();
+            if (newName) {
+              if (!newName.endsWith('.py')) newName += '.py';
+              file.name = newName;
+              saveFiles();
+            }
+            renderTabs();
+          };
+          input.addEventListener('blur', commit);
+          input.addEventListener('keydown', (ke) => {
+            if (ke.key === 'Enter') commit();
+            if (ke.key === 'Escape') renderTabs();
+          });
+        });
+
+        tab.appendChild(icon);
+        tab.appendChild(nameSpan);
+
+        if (files.length > 1) {
+          const closeBtn = document.createElement('button');
+          closeBtn.className = 'ml-1 p-0.5 rounded opacity-50 hover:opacity-100 hover:bg-slate-300/60 dark:hover:bg-slate-700/60 transition';
+          closeBtn.innerHTML = `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+          closeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeTab(file.id);
+          });
+          tab.appendChild(closeBtn);
+        }
+
+        tab.addEventListener('click', () => switchTab(file.id));
+        el.tabList.appendChild(tab);
+      });
+    }
+
+    function switchTab(id) {
+      if (activeTabId === id) return;
+      activeTabId = id;
+      const file = getActiveFile();
+      if (editor) {
+        editor.setValue(file.content);
+        editor.clearHistory();
+      }
+      saveFiles();
+      renderTabs();
+    }
+
+    function createTab() {
+      const idx = files.length + 1;
+      const newFile = {
+        id: 'file_' + Date.now(),
+        name: `script_${idx}.py`,
+        content: `# ${`script_${idx}.py`}\n`
+      };
+      files.push(newFile);
+      activeTabId = newFile.id;
+      if (editor) {
+        editor.setValue(newFile.content);
+        editor.clearHistory();
+        editor.focus();
+      }
+      saveFiles();
+      renderTabs();
+    }
+
+    function closeTab(id) {
+      if (files.length <= 1) return;
+      const idx = files.findIndex(f => f.id === id);
+      files = files.filter(f => f.id !== id);
+      if (activeTabId === id) {
+        activeTabId = files[Math.max(0, idx - 1)].id;
+        if (editor) {
+          editor.setValue(getActiveFile().content);
+          editor.clearHistory();
+        }
+      }
+      saveFiles();
+      renderTabs();
+    }
+
+    // =========================================================
+    // CODEMIRROR INITIALIZATION & SAFE LINTING
+    // =========================================================
+    function initEditor() {
+      CodeMirror.registerHelper('lint', 'python', function (text) {
+        const found = [];
+        if (!pyodide || !text.trim()) return found;
+        try {
+          const escaped = JSON.stringify(text);
+          pyodide.runPython(`
+try:
+    compile(${escaped}, "<editor>", "exec")
+except SyntaxError as _e:
+    raise _e
+`);
+        } catch (err) {
+          const msg = String(err.message || err);
+          const lineMatch = msg.match(/line\s+(\d+)/i);
+          const line = lineMatch ? Math.max(0, parseInt(lineMatch[1], 10) - 1) : 0;
+          const cleanMsg = msg.split('\n').filter(Boolean).pop() || 'SyntaxError';
+          found.push({
+            from: CodeMirror.Pos(line, 0),
+            to: CodeMirror.Pos(line, 200),
+            message: cleanMsg,
+            severity: 'error'
+          });
+        }
+        return found;
+      });
+
+      editor = CodeMirror.fromTextArea(document.getElementById('codeEditor'), {
+        mode: 'python',
+        theme: isDark ? 'material-darker' : 'default',
+        lineNumbers: true,
+        autoCloseBrackets: true,
+        matchBrackets: true,
+        styleActiveLine: true,
+        indentUnit: 4,
+        tabSize: 4,
+        smartIndent: true,
+        lint: true,
+        gutters: ['CodeMirror-linenumbers', 'CodeMirror-lint-markers'],
+        extraKeys: {
+          Tab: (cm) => cm.replaceSelection('    ', 'end'),
+          'Ctrl-Enter': () => runCode(),
+          'Cmd-Enter': () => runCode(),
+          'Ctrl-S': (cm) => { saveFiles(); showToast('Saved to browser storage', 'success'); },
+          'Cmd-S': (cm) => { saveFiles(); showToast('Saved to browser storage', 'success'); }
+        }
+      });
+
+      const active = getActiveFile();
+      editor.setValue(active.content);
+      editor.on('change', () => {
+        const file = getActiveFile();
+        file.content = editor.getValue();
+        saveFiles();
+      });
+
+      applyFontSize();
+      applyTheme();
+      renderTabs();
+    }
+
+    // =========================================================
+    // PYODIDE INITIALIZATION & PACKAGE MANAGER
+    // =========================================================
+    function updatePkgUI() {
+      if (installedPackages.length > 0) {
+        el.pkgCountBadge.textContent = installedPackages.length;
+        el.pkgCountBadge.classList.remove('hidden');
+      } else {
+        el.pkgCountBadge.classList.add('hidden');
+      }
+
+      el.installedPkgList.innerHTML = '';
+      if (installedPackages.length === 0) {
+        el.installedPkgList.innerHTML = '<div class="text-xs text-slate-500 dark:text-ide-muted italic">No extra packages installed yet.</div>';
+        return;
+      }
+
+      installedPackages.forEach(pkg => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between px-3 py-2 rounded-lg bg-slate-100 dark:bg-ide-bg border border-slate-200 dark:border-ide-border text-sm';
+        row.innerHTML = `<span class="font-mono text-xs text-emerald-500">${pkg}</span>`;
+        const delBtn = document.createElement('button');
+        delBtn.className = 'text-xs text-slate-400 hover:text-ide-rose transition cursor-pointer';
+        delBtn.textContent = 'Remove';
+        delBtn.addEventListener('click', () => {
+          installedPackages = installedPackages.filter(p => p !== pkg);
+          localStorage.setItem(STORAGE_KEYS.PACKAGES, JSON.stringify(installedPackages));
+          updatePkgUI();
+          showToast(`Removed ${pkg} from auto-install list`, 'info');
+        });
+        row.appendChild(delBtn);
+        el.installedPkgList.appendChild(row);
+      });
+    }
+
+    async function installPackage(pkgName) {
+      const name = pkgName.trim();
+      if (!name || !pyodide) return;
+      el.installPkgBtn.disabled = true;
+      el.pkgStatusMsg.className = 'text-xs rounded-lg px-3 py-2 font-mono bg-blue-500/10 text-ide-accent border border-blue-500/20';
+      el.pkgStatusMsg.textContent = `Installing ${name}...`;
+      el.pkgStatusMsg.classList.remove('hidden');
+      appendOutput(`[pkg] Installing ${name}...`, 'system');
+
+      try {
+        await pyodide.loadPackage('micropip');
+        await pyodide.runPythonAsync(`
+import micropip
+await micropip.install(${JSON.stringify(name)})
+`);
+        if (!installedPackages.includes(name)) {
+          installedPackages.push(name);
+          localStorage.setItem(STORAGE_KEYS.PACKAGES, JSON.stringify(installedPackages));
+        }
+        updatePkgUI();
+        el.pkgStatusMsg.className = 'text-xs rounded-lg px-3 py-2 font-mono bg-emerald-500/10 text-emerald-500 border border-emerald-500/20';
+        el.pkgStatusMsg.textContent = `Installed ${name} successfully!`;
+        appendOutput(`[pkg] Successfully installed ${name}.`, 'system');
+        el.pkgInput.value = '';
+      } catch (err) {
+        const msg = String(err.message || err);
+        el.pkgStatusMsg.className = 'text-xs rounded-lg px-3 py-2 font-mono bg-rose-500/10 text-ide-rose border border-rose-500/20';
+        el.pkgStatusMsg.textContent = `Failed to install ${name}: ${msg.split('\n').pop()}`;
+        appendOutput(`[pkg] Failed to install ${name}: ${msg}`, 'stderr');
+      } finally {
+        el.installPkgBtn.disabled = false;
+      }
+    }
+
+    async function initPyodideRuntime() {
+      try {
+        el.loadingSubtext.textContent = 'Downloading Pyodide v0.26.4 WebAssembly...';
+        pyodide = await loadPyodide({
+          indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'
+        });
+
+        // Stream stdout/stderr in real time
+        pyodide.setStdout({
+          batched: (text) => appendOutput(text, 'stdout')
+        });
+        pyodide.setStderr({
+          batched: (text) => appendOutput(text, 'stderr')
+        });
+
+        // Override builtins.input with JS bridge that echoes prompts in amber
+        window.__pystudioInput = (promptText) => {
+          const p = promptText ? String(promptText) : '';
+          const ans = window.prompt(p || 'Input:');
+          if (ans === null) {
+            appendOutput(`${p}<cancelled>`, 'input');
+            return null;
+          }
+          appendOutput(`${p}${ans}`, 'input');
+          return ans;
+        };
+
+        // Bridge for rendering inline images (matplotlib, PIL, display(), saved files)
+        window.__pystudioEmitImage = (dataUrl, filename, mime) => {
+          appendImageOutput(String(dataUrl), String(filename || 'image.png'), String(mime || 'image/png'));
+        };
+
+        await pyodide.runPythonAsync(`
+import builtins, io, base64, os, js
+
+def _pystudio_input(prompt=""):
+    res = js.__pystudioInput(str(prompt))
+    return None if res is None else str(res)
+builtins.input = _pystudio_input
+
+_pystudio_plot_counter = 0
+_pystudio_img_counter = 0
+
+def _pystudio_emit_bytes(data, filename="image.png", mime="image/png"):
+    b64 = base64.b64encode(data).decode("ascii")
+    js.__pystudioEmitImage(f"data:{mime};base64,{b64}", filename, mime)
+
+def display(obj, filename=None):
+    global _pystudio_img_counter
+    # Data URI string
+    if isinstance(obj, str) and obj.startswith("data:image/"):
+        _pystudio_img_counter += 1
+        js.__pystudioEmitImage(obj, filename or f"image_{_pystudio_img_counter}.png", "image/png")
+        return
+    # Raw bytes / bytearray
+    if isinstance(obj, (bytes, bytearray)):
+        _pystudio_img_counter += 1
+        mime = "image/svg+xml" if obj[:20].lstrip().startswith(b"<svg") else "image/png"
+        ext = "svg" if mime == "image/svg+xml" else "png"
+        _pystudio_emit_bytes(bytes(obj), filename or f"image_{_pystudio_img_counter}.{ext}", mime)
+        return
+    # PIL Image object
+    try:
+        from PIL.Image import Image as _PILImage
+        if isinstance(obj, _PILImage):
+            buf = io.BytesIO()
+            obj.save(buf, format="PNG")
+            _pystudio_img_counter += 1
+            _pystudio_emit_bytes(buf.getvalue(), filename or f"image_{_pystudio_img_counter}.png", "image/png")
+            return
+    except Exception:
+        pass
+    # Matplotlib Figure object
+    try:
+        from matplotlib.figure import Figure as _MPLFigure
+        if isinstance(obj, _MPLFigure):
+            buf = io.BytesIO()
+            obj.savefig(buf, format="png", bbox_inches="tight", dpi=150)
+            _pystudio_img_counter += 1
+            _pystudio_emit_bytes(buf.getvalue(), filename or f"plot_{_pystudio_img_counter}.png", "image/png")
+            return
+    except Exception:
+        pass
+    print(obj)
+
+builtins.display = display
+
+def _pystudio_setup_matplotlib():
+    import matplotlib
+    matplotlib.use("Agg", force=True)
+    import matplotlib.pyplot as plt
+    if getattr(plt.show, "_pystudio_patched", False):
+        return
+    def _custom_show(*args, **kwargs):
+        global _pystudio_plot_counter
+        fignums = list(plt.get_fignums())
+        for num in fignums:
+            fig = plt.figure(num)
+            buf = io.BytesIO()
+            fig.savefig(buf, format="png", bbox_inches="tight", dpi=150)
+            _pystudio_plot_counter += 1
+            _pystudio_emit_bytes(buf.getvalue(), f"plot_{_pystudio_plot_counter}.png", "image/png")
+        plt.close("all")
+    _custom_show._pystudio_patched = True
+    plt.show = _custom_show
+
+def _pystudio_setup_pillow():
+    from PIL import Image
+    if getattr(Image.Image.show, "_pystudio_patched", False):
+        return
+    def _custom_pil_show(self, title=None):
+        global _pystudio_img_counter
+        buf = io.BytesIO()
+        self.save(buf, format="PNG")
+        _pystudio_img_counter += 1
+        fname = f"{title}.png" if title and not str(title).endswith(".png") else (str(title) if title else f"image_{_pystudio_img_counter}.png")
+        _pystudio_emit_bytes(buf.getvalue(), fname, "image/png")
+    _custom_pil_show._pystudio_patched = True
+    Image.Image.show = _custom_pil_show
+
+def _pystudio_snapshot_images():
+    exts = (".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif")
+    snap = {}
+    for root, dirs, files in os.walk("."):
+        for f in files:
+            if f.lower().endswith(exts):
+                p = os.path.join(root, f)
+                try:
+                    snap[p] = os.path.getmtime(p)
+                except OSError:
+                    pass
+    return snap
+
+def _pystudio_emit_new_images(before_snap):
+    mime_map = {
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+        ".svg": "image/svg+xml",
+        ".gif": "image/gif"
+    }
+    after = _pystudio_snapshot_images()
+    for p, mtime in after.items():
+        if p not in before_snap or mtime > before_snap[p]:
+            ext = os.path.splitext(p)[1].lower()
+            mime = mime_map.get(ext, "image/png")
+            try:
+                with open(p, "rb") as fp:
+                    _pystudio_emit_bytes(fp.read(), os.path.basename(p), mime)
+            except OSError:
+                pass
+`);
+
+        // Auto-reinstall saved packages
+        if (installedPackages.length > 0) {
+          el.loadingSubtext.textContent = `Restoring ${installedPackages.length} saved package(s)...`;
+          await pyodide.loadPackage('micropip');
+          for (const pkg of installedPackages) {
+            try {
+              await pyodide.runPythonAsync(`import micropip; await micropip.install(${JSON.stringify(pkg)})`);
+              appendOutput(`[pkg] Restored ${pkg}`, 'system');
+            } catch (e) {
+              appendOutput(`[pkg] Failed to restore ${pkg}: ${e.message}`, 'stderr');
+            }
+          }
+        }
+
+        const pyVer = pyodide.runPython('import sys; f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"');
+        setStatus('ready', `Ready · Python ${pyVer}`);
+        el.runBtn.disabled = false;
+        el.loadingOverlay.classList.add('opacity-0', 'pointer-events-none');
+        setTimeout(() => el.loadingOverlay.classList.add('hidden'), 300);
+
+        // Trigger initial lint pass
+        if (editor) editor.performLint();
+      } catch (err) {
+        setStatus('error', 'Failed to load Pyodide');
+        el.loadingSubtext.textContent = `Error: ${err.message || err}`;
+        appendOutput(`[system] Runtime failed to initialize: ${err}`, 'stderr');
+      }
+    }
+
+    // =========================================================
+    // CODE EXECUTION
+    // =========================================================
+    async function runCode() {
+      if (!pyodide || isRunning) return;
+      isRunning = true;
+      el.runBtn.disabled = true;
+      setStatus('running', 'Running...');
+      el.consoleOutput.innerHTML = '';
+      el.execTimeBadge.classList.add('hidden');
+
+      const code = editor.getValue();
+      const startTime = performance.now();
+
+      try {
+        // Auto-load matplotlib & numpy if imported
+        const needsMPL = /(^|\n)\s*(import\s+matplotlib|from\s+matplotlib)/.test(code);
+        const needsPIL = /(^|\n)\s*(import\s+PIL|from\s+PIL)/.test(code);
+        const needsNumpy = /(^|\n)\s*(import\s+numpy|from\s+numpy)/.test(code);
+
+        if (needsNumpy) {
+          appendOutput('[system] Loading numpy...', 'system');
+          await pyodide.loadPackage('numpy');
+        }
+        if (needsMPL) {
+          appendOutput('[system] Loading matplotlib...', 'system');
+          await pyodide.loadPackage('matplotlib');
+          await pyodide.runPythonAsync('_pystudio_setup_matplotlib()');
+        }
+        if (needsPIL) {
+          appendOutput('[system] Loading Pillow (PIL)...', 'system');
+          await pyodide.loadPackage('pillow');
+          await pyodide.runPythonAsync('_pystudio_setup_pillow()');
+        }
+
+        // Snapshot existing image files before running
+        await pyodide.runPythonAsync('_pystudio_before_imgs = _pystudio_snapshot_images()');
+
+        await pyodide.runPythonAsync(code);
+
+        // Emit any newly created/updated image files saved via plt.savefig() / img.save()
+        await pyodide.runPythonAsync('_pystudio_emit_new_images(_pystudio_before_imgs)');
+      } catch (err) {
+        appendOutput(String(err.message || err), 'stderr');
+      } finally {
+        const elapsed = Math.round(performance.now() - startTime);
+        el.execTimeBadge.textContent = `${elapsed}ms`;
+        el.execTimeBadge.classList.remove('hidden');
+        isRunning = false;
+        el.runBtn.disabled = false;
+        const pyVer = pyodide.runPython('import sys; f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"');
+        setStatus('ready', `Ready · Python ${pyVer}`);
+      }
+    }
+
+    // =========================================================
+    // DRAGGABLE RESIZER
+    // =========================================================
+    function initResizer() {
+      let dragging = false;
+
+      const onStart = (e) => {
+        dragging = true;
+        el.resizer.classList.add('dragging');
+        document.body.style.cursor = window.innerWidth >= 768 ? 'col-resize' : 'row-resize';
+      };
+
+      const onMove = (e) => {
+        if (!dragging) return;
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        const rect = el.workspace.getBoundingClientRect();
+
+        if (window.innerWidth >= 768) {
+          let pct = ((clientX - rect.left) / rect.width) * 100;
+          pct = Math.max(20, Math.min(80, pct));
+          el.editorPanel.style.flex = `0 0 ${pct}%`;
+        } else {
+          let pct = ((clientY - rect.top) / rect.height) * 100;
+          pct = Math.max(20, Math.min(80, pct));
+          el.editorPanel.style.flex = `0 0 ${pct}%`;
+        }
+        if (editor) editor.refresh();
+      };
+
+      const onEnd = () => {
+        if (!dragging) return;
+        dragging = false;
+        el.resizer.classList.remove('dragging');
+        document.body.style.cursor = '';
+      };
+
+      el.resizer.addEventListener('mousedown', onStart);
+      el.resizer.addEventListener('touchstart', onStart, { passive: true });
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('touchmove', onMove, { passive: true });
+      window.addEventListener('mouseup', onEnd);
+      window.addEventListener('touchend', onEnd);
+    }
+
+    // =========================================================
+    // EVENT LISTENERS
+    // =========================================================
+    function bindEvents() {
+      // OS-aware shortcut badge
+      const isMac = /Mac|iPod|iPhone|iPad/.test(navigator.platform);
+      el.runShortcutBadge.textContent = isMac ? '⌘↵' : 'Ctrl+↵';
+
+      el.runBtn.addEventListener('click', runCode);
+      el.newTabBtn.addEventListener('click', createTab);
+
+      // Theme & font size
+      el.themeToggleBtn.addEventListener('click', () => {
+        isDark = !isDark;
+        applyTheme();
+      });
+      el.fontIncBtn.addEventListener('click', () => {
+        fontSize = Math.min(24, fontSize + 1);
+        applyFontSize();
+      });
+      el.fontDecBtn.addEventListener('click', () => {
+        fontSize = Math.max(11, fontSize - 1);
+        applyFontSize();
+      });
+
+      // Download .py
+      el.downloadBtn.addEventListener('click', () => {
+        const file = getActiveFile();
+        const blob = new Blob([editor.getValue()], { type: 'text/x-python' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Downloaded ${file.name}`, 'success');
+      });
+
+      // Templates dropdown
+      el.templatesBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        el.templatesMenu.classList.toggle('hidden');
+      });
+      document.addEventListener('click', () => el.templatesMenu.classList.add('hidden'));
+      el.templatesMenu.querySelectorAll('button[data-template]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.template;
+          if (TEMPLATES[key] && editor) {
+            editor.setValue(TEMPLATES[key]);
+            showToast(`Loaded "${btn.firstElementChild.textContent}" template`, 'info');
+          }
+        });
+      });
+
+      // Packages modal
+      el.packagesBtn.addEventListener('click', () => {
+        updatePkgUI();
+        el.pkgStatusMsg.classList.add('hidden');
+        el.packagesModal.classList.remove('hidden');
+        el.pkgInput.focus();
+      });
+      el.closePackagesModal.addEventListener('click', () => el.packagesModal.classList.add('hidden'));
+      el.packagesModal.addEventListener('click', (e) => {
+        if (e.target === el.packagesModal) el.packagesModal.classList.add('hidden');
+      });
+      el.installPkgForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        installPackage(el.pkgInput.value);
+      });
+
+      // Clear Editor confirmation modal
+      el.clearEditorBtn.addEventListener('click', () => el.confirmModal.classList.remove('hidden'));
+      el.cancelClearBtn.addEventListener('click', () => el.confirmModal.classList.add('hidden'));
+      el.confirmClearBtn.addEventListener('click', () => {
+        editor.setValue('');
+        saveFiles();
+        el.confirmModal.classList.add('hidden');
+        showToast('Editor cleared', 'info');
+      });
+
+      // Image Lightbox modal
+      el.closeLightboxBtn.addEventListener('click', closeLightbox);
+      el.imageLightboxModal.addEventListener('click', (e) => {
+        if (e.target === el.imageLightboxModal) closeLightbox();
+      });
+      el.lightboxDownloadBtn.addEventListener('click', () => {
+        if (currentLightboxDataUrl) {
+          downloadDataUrl(currentLightboxDataUrl, currentLightboxFilename);
+        }
+      });
+
+      // Console actions
+      el.clearOutputBtn.addEventListener('click', () => {
+        el.consoleOutput.innerHTML = '<div class="text-slate-500 italic text-xs">Console cleared.</div>';
+        el.execTimeBadge.classList.add('hidden');
+      });
+      el.copyOutputBtn.addEventListener('click', () => {
+        const text = el.consoleOutput.innerText;
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('Console output copied!', 'success');
+      });
+
+      // Global shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !el.imageLightboxModal.classList.contains('hidden')) {
+          closeLightbox();
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          runCode();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          saveFiles();
+          showToast('Saved to browser storage', 'success');
+        }
+      });
+    }
+
+    // =========================================================
+    // BOOTSTRAP
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initEditor();
+      initResizer();
+      bindEvents();
+      updatePkgUI();
+      initPyodideRuntime();
+    });
+  </script>
+</body>
+</html>
