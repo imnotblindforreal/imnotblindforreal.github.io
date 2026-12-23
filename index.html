@@ -6,11 +6,21 @@
   <title>Blind Corner</title>
   <style>
     :root {
-      --bg: #f0f2f5;
-      --card-bg: #ffffff;
-      --text: #1c1e21;
+      --bg: #f8fafc;
+      --dot: #cbd5e1;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #0f172a;
       --accent: #2563eb;
-      --border-radius: 16px;
+      --accent-soft: #dbeafe;
+      --tag-play-bg: #dcfce7;
+      --tag-play-text: #166534;
+      --tag-tool-bg: #dbeafe;
+      --tag-tool-text: #1e40af;
+      --tag-vn-bg: #fef3c7;
+      --tag-vn-text: #92400e;
+      --radius: 14px;
     }
 
     * {
@@ -22,52 +32,74 @@
 
     body {
       background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
+      background-size: 24px 24px;
       color: var(--text);
       display: flex;
       flex-direction: column;
       align-items: center;
       min-height: 100vh;
-      padding: 2rem 1rem;
+      padding: 3.5rem 1.25rem;
     }
 
     header {
       text-align: center;
-      margin-bottom: 2rem;
+      margin-bottom: 2.25rem;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1.5px solid var(--border);
+      padding: 0.25rem 0.7rem;
+      border-radius: 99px;
+      margin-bottom: 0.9rem;
+      box-shadow: 2px 2px 0 var(--border);
     }
 
     h1 {
-      font-size: 2.5rem;
-      font-weight: 800;
-      letter-spacing: -0.05em;
-      margin-bottom: 0.5rem;
+      font-size: clamp(2.2rem, 5vw, 3rem);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
     }
 
     /* Tab Navigation */
     .tabs {
-      display: flex;
-      gap: 0.5rem;
-      background: #e4e6eb;
-      padding: 0.3rem;
+      display: inline-flex;
+      gap: 0.35rem;
+      background: var(--surface);
+      padding: 0.35rem;
       border-radius: 99px;
-      margin-bottom: 2.5rem;
+      border: 2px solid var(--border);
+      box-shadow: 4px 4px 0 var(--border);
+      margin-bottom: 2.75rem;
     }
 
     .tab-btn {
       border: none;
       background: transparent;
-      padding: 0.6rem 1.5rem;
-      font-size: 1rem;
-      font-weight: 600;
+      padding: 0.55rem 1.5rem;
+      font-size: 0.95rem;
+      font-weight: 700;
       border-radius: 99px;
       cursor: pointer;
-      transition: all 0.2s ease;
-      color: #65676b;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+      color: var(--muted);
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
     }
 
     .tab-btn.active {
-      background: var(--card-bg);
-      color: var(--text);
-      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      background: var(--text);
+      color: var(--surface);
     }
 
     /* Tab Content Grid */
@@ -76,51 +108,106 @@
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 1.5rem;
       width: 100%;
-      max-width: 800px;
+      max-width: 860px;
+      animation: fadeUp 0.25s ease;
     }
 
     .tab-content.active {
       display: grid;
     }
 
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
     /* Cards */
     .card {
-      background: var(--card-bg);
-      border-radius: var(--border-radius);
+      background: var(--surface);
+      border-radius: var(--radius);
       padding: 1.5rem;
       text-decoration: none;
       color: inherit;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      border: 2px solid var(--border);
+      box-shadow: 4px 4px 0 var(--border);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      border: 2px solid transparent;
+      min-height: 160px;
     }
 
     .card:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
-      border-color: var(--accent);
+      transform: translate(-3px, -3px);
+      box-shadow: 7px 7px 0 var(--accent);
+    }
+
+    .card:active {
+      transform: translate(1px, 1px);
+      box-shadow: 2px 2px 0 var(--border);
     }
 
     .card h2 {
       font-size: 1.25rem;
-      margin-bottom: 0.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.45rem;
     }
 
     .card p {
-      color: #65676b;
-      font-size: 0.95rem;
-      line-height: 1.4;
+      color: var(--muted);
+      font-size: 0.94rem;
+      line-height: 1.5;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 1.4rem;
     }
 
     .card-tag {
       display: inline-block;
-      margin-top: 1rem;
-      font-size: 0.75rem;
-      font-weight: 700;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
+      padding: 0.25rem 0.65rem;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+    }
+
+    .tag-play {
+      background: var(--tag-play-bg);
+      color: var(--tag-play-text);
+    }
+
+    .tag-tool {
+      background: var(--tag-tool-bg);
+      color: var(--tag-tool-text);
+    }
+
+    .tag-vn {
+      background: var(--tag-vn-bg);
+      color: var(--tag-vn-text);
+    }
+
+    .arrow {
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--text);
+      transition: transform 0.15s ease, color 0.15s ease;
+    }
+
+    .card:hover .arrow {
+      transform: translateX(4px);
       color: var(--accent);
     }
   </style>
@@ -128,6 +215,7 @@
 <body>
 
   <header>
+    <span class="badge">Hub</span>
     <h1>Blind's Corner!</h1>
   </header>
 
@@ -142,7 +230,10 @@
         <h2>Typer</h2>
         <p>A fun and addictive typing game to test your speed.</p>
       </div>
-      <span class="card-tag">Play &rarr;</span>
+      <div class="card-footer">
+        <span class="card-tag tag-play">Play</span>
+        <span class="arrow">&rarr;</span>
+      </div>
     </a>
   </div>
 
@@ -152,7 +243,10 @@
         <h2>BlindPad</h2>
         <p>A clean, lightweight web replication of standard Notepad.</p>
       </div>
-      <span class="card-tag">Tool &rarr;</span>
+      <div class="card-footer">
+        <span class="card-tag tag-tool">Tool</span>
+        <span class="arrow">&rarr;</span>
+      </div>
     </a>
 
     <a href="hsg/index.html" class="card">
@@ -160,24 +254,35 @@
         <h2>Ôn thi hsg</h2>
         <p>Tài liệu và đề thi luyện tập học sinh giỏi.</p>
       </div>
-      <span class="card-tag">VN &rarr;</span>
+      <div class="card-footer">
+        <span class="card-tag tag-vn">VN</span>
+        <span class="arrow">&rarr;</span>
+      </div>
+    </a>
+
+    <a href="pystudio.html" class="card">
+      <div>
+        <h2>PyStudio</h2>
+        <p>A Python IDE.</p>
+      </div>
+      <div class="card-footer">
+        <span class="card-tag tag-tool">Tool</span>
+        <span class="arrow">&rarr;</span>
+      </div>
     </a>
   </div>
 
   <script src="favicon.js"></script>
   <script>
     function switchTab(tabId, element) {
-      // Hide all contents
       document.querySelectorAll('.tab-content').forEach(content => {
         content.classList.remove('active');
       });
-      
-      // Remove active class from buttons
+
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.remove('active');
       });
 
-      // Show selected tab content and highlight button
       document.getElementById(tabId).classList.add('active');
       element.classList.add('active');
     }
