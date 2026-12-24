@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Character to Casio Hex Converter</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* =====================================================================
+       EXACT CASIO LCD PREVIEW STYLES (PROVIDED BY USER)
+       ===================================================================== */
+    @font-face {
+      font-family: 'CASIO-CY-Display-Font';
+      src: url('https://h.20142022.xyz/css/fonts/CASIO-CY-Display-Font.eot?c80d46');
+      src: url('https://h.20142022.xyz/css/fonts/CASIO-CY-Display-Font.eot?c80d46#iefix') format('embedded-opentype'),
+           url('https://h.20142022.xyz/css/fonts/CASIO-CY-Display-Font.ttf?c80d46') format('truetype'),
+           url('https://h.20142022.xyz/css/fonts/CASIO-CY-Display-Font.woff?c80d46') format('woff'),
+           url('https://h.20142022.xyz/css/fonts/CASIO-CY-Display-Font.svg?c80d46#CASIO-CY-Display-Font') format('svg');
+      font-weight: normal;
+      font-style: normal;
+      font-display: block;
+    }
+
+    .casio-lcd {
+      display: inline-block;
+      background-color: #d7dfd2;
+      padding: 8px 10px 9px;
+      border-radius: 6px;
+      box-sizing: border-box;
+      font-family: Arial, Helvetica, sans-serif;
+      user-select: none;
+      line-height: 1;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    .casio-lcd-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+      padding: 0 2px;
+      color: #9ba397;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .casio-lcd-status-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .casio-lcd-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 11px;
+      height: 11px;
+      padding: 0 1px;
+      border: 1px solid #9ba397;
+      color: #9ba397;
+      font-size: 8px;
+      line-height: 1;
+      box-sizing: border-box;
+    }
+
+    .casio-lcd-badge.is-active {
+      background-color: #171a16;
+      border-color: #171a16;
+      color: #d7dfd2;
+    }
+
+    .casio-lcd-text-ind {
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: #9ba397;
+    }
+
+    .casio-lcd-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 11px;
+      color: #9ba397;
+    }
+
+    .casio-lcd-icon svg {
+      display: block;
+      height: 11px;
+      width: auto;
+      fill: currentColor;
+      stroke: currentColor;
+    }
+
+    .casio-lcd-screen {
+      background-color: #969d94;
+      padding: 3px 4px 12px;
+      font-family: 'CASIO-CY-Display-Font', monospace;
+      font-size: 22px;
+      line-height: 1.05;
+      color: #121511;
+      white-space: pre;
+      letter-spacing: 0;
+    }
+
+    .casio-lcd-line {
+      display: block;
+      min-height: 1.05em;
+    }
+
+    /* Subtle calculator body shadow for preview frame */
+    .lcd-bezel {
+      background: linear-gradient(145deg, #2b3036, #1c2024);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    /* Toast transition */
+    #toast {
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    @media (max-width:640px){.casio-lcd{width:100%;padding:6px 8px 8px}.casio-lcd-status{gap:4px;font-size:8px;overflow-x:auto;scrollbar-width:none}.casio-lcd-status::-webkit-scrollbar{display:none}.casio-lcd-screen{font-size:clamp(14px,4.8vw,22px);padding:3px 4px 10px;overflow-x:auto}.controls-row,.converter-grid{grid-template-columns:1fr;flex-direction:column}input,select,textarea{font-size:16px}.ref-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}}@media (max-width:380px){.casio-lcd-badge{min-width:10px;height:10px;font-size:7px}.casio-lcd-icon,.casio-lcd-icon svg{height:9px}.casio-lcd-screen{font-size:clamp(12px,4.5vw,15px)}}
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 text-emerald-300 flex items-center justify-center font-mono-code font-bold text-sm shadow-sm">
+          F4
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Character to Casio Hex</h1>
+          <p class="text-xs text-slate-500">Encoder, decoder Casio characters</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher Tabs -->
+      <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 self-start sm:self-auto" role="tablist">
+        <button
+          id="tab-encode"
+          type="button"
+          class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition"
+          role="tab"
+          aria-selected="true"
+        >
+          Text → Hex
+        </button>
+        <button
+          id="tab-decode"
+          type="button"
+          class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition"
+          role="tab"
+          aria-selected="false"
+        >
+          Hex → Text
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Top Workspace: Converter + Live LCD Preview -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Input & Output (7 cols on lg) -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- ENCODE PANEL (Text -> Casio Hex) -->
+        <section id="panel-encode" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="text-input" class="text-sm font-semibold text-slate-800">Input Text</label>
+            <div class="flex items-center gap-2 text-xs">
+              <button id="btn-sample-vn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">
+                Sample: Đĩ &amp; Math
+              </button>
+              <button id="btn-clear-text" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-600 font-medium transition">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            id="text-input"
+            rows="4"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-sm sm:text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent focus:bg-white transition resize-y"
+            placeholder="Type or paste Vietnamese text, math symbols (√, π, ≤, ∑), or ASCII..."
+          >Hello, World!</textarea>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span id="input-stats">0 chars · 0 bytes · 0/4 lines</span>
+            <span class="text-slate-400">Newlines pad to 17 chars on LCD</span>
+          </div>
+
+          <!-- Unmapped Characters Warning -->
+          <div id="unmapped-warning" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            <div class="font-semibold mb-1">Unmapped characters skipped:</div>
+            <div id="unmapped-list" class="flex flex-wrap gap-1.5 font-mono-code"></div>
+          </div>
+
+          <!-- Formatting Options Bar -->
+          <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-medium text-slate-500 mr-1">Format:</span>
+              <button data-format="spaced" type="button" class="fmt-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition">
+                Spaced
+              </button>
+              <button data-format="continuous" type="button" class="fmt-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                Continuous
+              </button>
+              <button data-format="0x" type="button" class="fmt-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                0x Prefix
+              </button>
+            </div>
+
+            <button
+              id="btn-case-toggle"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition font-mono-code"
+              title="Toggle Uppercase / Lowercase Hex"
+            >
+              UPPERCASE
+            </button>
+          </div>
+
+          <!-- Hex Output Area -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="hex-output" class="text-sm font-semibold text-slate-800">Casio Hex Output</label>
+              <button
+                id="btn-copy-hex"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-semibold shadow-sm transition"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span id="copy-label">Copy Hex</span>
+              </button>
+            </div>
+            <textarea
+              id="hex-output"
+              rows="4"
+              readonly
+              class="w-full rounded-xl border border-slate-200 bg-slate-900 text-emerald-300 px-3.5 py-3 font-mono-code text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-y"
+              placeholder="Hex output will appear here..."
+            ></textarea>
+          </div>
+        </section>
+
+        <!-- DECODE PANEL (Casio Hex -> Text) -->
+        <section id="panel-decode" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="hex-decode-input" class="text-sm font-semibold text-slate-800">Casio Hex Input</label>
+            <div class="flex items-center gap-2 text-xs">
+              <button id="btn-sample-hex" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">
+                Sample: F4 60 F4 7E
+              </button>
+              <button id="btn-clear-hex" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-600 font-medium transition">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            id="hex-decode-input"
+            rows="4"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 font-mono-code text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent focus:bg-white transition resize-y"
+            placeholder="Paste hex bytes (e.g. F4 60 F4 7E, F460F47E, or 0xF4, 0x60)..."
+          >43 68 F4 70 6F 20 6D F4 87 69 20 6E 67 F4 6F F4 46 69</textarea>
+
+          <div id="decode-warning" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            <div class="font-semibold mb-1">Unknown hex tokens:</div>
+            <div id="decode-unknown-list" class="flex flex-wrap gap-1.5 font-mono-code"></div>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <div class="flex items-center justify-between">
+              <label for="text-decode-output" class="text-sm font-semibold text-slate-800">Decoded Text</label>
+              <button
+                id="btn-copy-decoded"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition"
+              >
+                Copy Text
+              </button>
+            </div>
+            <textarea
+              id="text-decode-output"
+              rows="4"
+              readonly
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm sm:text-base text-slate-900 focus:outline-none resize-y"
+              placeholder="Decoded text will appear here..."
+            ></textarea>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Right Column: Exact Live Casio LCD Preview (5 cols on lg) -->
+      <div class="lg:col-span-5">
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 sticky top-24">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-900">Live Casio LCD Preview</h2>
+            </div>
+            <span id="lcd-page-badge" class="text-xs font-mono-code font-semibold px-2 py-1 rounded-lg bg-slate-100 text-slate-700">
+              Page 1 / 1
+            </span>
+          </div>
+
+          <!-- Bezel Wrapper -->
+          <div class="lcd-bezel rounded-2xl p-4 sm:p-5 flex items-center justify-center overflow-x-auto">
+            <!-- EXACT CASIO LCD STRUCTURE FROM USER PROMPT -->
+            <div class="casio-lcd">
+              <div class="casio-lcd-status" aria-hidden="true">
+                <div class="casio-lcd-status-group">
+                  <span class="casio-lcd-badge">S</span>
+                  <span class="casio-lcd-badge">A</span>
+                  <span class="casio-lcd-text-ind">M</span>
+                  <!-- Input/Output indicator -->
+                  <span class="casio-lcd-icon">
+                    <svg viewBox="0 0 18 11" fill="none">
+                      <path d="M1 5.5h5M4 3.5l2 2-2 2" stroke-width="1.2"/>
+                      <rect x="7.5" y="1.5" width="9" height="8" stroke-width="1.2" fill="none"/>
+                      <line x1="9.5" y1="5.5" x2="14.5" y2="5.5" stroke-width="1"/>
+                    </svg>
+                  </span>
+                  <!-- Math/Root indicator -->
+                  <span class="casio-lcd-icon">
+                    <svg viewBox="0 0 18 11" fill="none">
+                      <path d="M1 6.5l2 3 2.5-7h6" stroke-width="1.2"/>
+                      <rect x="7" y="4" width="4.5" height="5" stroke-width="1" fill="none"/>
+                      <path d="M13 6l1.5 1.8L17 3.5" stroke-width="1.2"/>
+                    </svg>
+                  </span>
+                </div>
+
+                <div class="casio-lcd-status-group">
+                  <span class="casio-lcd-badge is-active">D</span>
+                  <span class="casio-lcd-badge">R</span>
+                  <span class="casio-lcd-badge">G</span>
+                </div>
+
+                <div class="casio-lcd-status-group">
+                  <span class="casio-lcd-text-ind">FIX</span>
+                  <span class="casio-lcd-text-ind">SCI</span>
+                  <span class="casio-lcd-text-ind">E</span>
+                  <span class="casio-lcd-text-ind" style="font-style: italic; font-family: Georgia, serif;">i</span>
+                  <!-- Angle symbol -->
+                  <span class="casio-lcd-icon">
+                    <svg viewBox="0 0 10 11" fill="none">
+                      <path d="M9 9H1.5L7.5 2.5" stroke-width="1.2"/>
+                    </svg>
+                  </span>
+                  <!-- Down arrow -->
+                  <span class="casio-lcd-icon">
+                    <svg viewBox="0 0 8 11" fill="none">
+                      <path d="M4 1.5v7M1.5 6l2.5 2.8L6.5 6" stroke-width="1.2"/>
+                    </svg>
+                  </span>
+                </div>
+
+                <div class="casio-lcd-status-group">
+                  <!-- Navigation triangles -->
+                  <span class="casio-lcd-icon">
+                    <svg viewBox="0 0 7 9"><polygon points="6,1 1,4.5 6,8" stroke="none"/></svg>
+                  </span>
+                  <span class="casio-lcd-icon">
+                    <svg viewBox="0 0 9 7"><polygon points="1,1 8,1 4.5,6" stroke="none"/></svg>
+                  </span>
+                  <span class="casio-lcd-icon">
+                    <svg viewBox="0 0 9 7"><polygon points="1,6 8,6 4.5,1" stroke="none"/></svg>
+                  </span>
+                  <span class="casio-lcd-icon">
+                    <svg viewBox="0 0 7 9"><polygon points="1,1 6,4.5 1,8" stroke="none"/></svg>
+                  </span>
+                  <!-- Pause / Calc indicator -->
+                  <span class="casio-lcd-icon">
+                    <svg viewBox="0 0 10 11" fill="none">
+                      <rect x="0.8" y="1.5" width="8.4" height="8" stroke-width="1.1" fill="none"/>
+                      <line x1="3.6" y1="3.2" x2="3.6" y2="7.8" stroke-width="1.3"/>
+                      <line x1="6.4" y1="3.2" x2="6.4" y2="7.8" stroke-width="1.3"/>
+                    </svg>
+                  </span>
+                  <!-- Contrast / Sun indicator -->
+                  <span class="casio-lcd-icon">
+                    <svg viewBox="0 0 11 11" fill="none">
+                      <circle cx="5.5" cy="5.5" r="2.2" fill="currentColor" stroke="none"/>
+                      <path d="M5.5 0.5v1.6M5.5 8.9v1.6M0.5 5.5h1.6M8.9 5.5h1.6M2 2l1.1 1.1M7.9 7.9L9 9M9 2L7.9 3.1M3.1 7.9L2 9" stroke-width="1"/>
+                    </svg>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Each line in casio preview only contains 17 CHARACTERS -->
+              <div id="casio-lcd-screen" class="casio-lcd-screen"><span class="casio-lcd-line">                 </span><span class="casio-lcd-line">                 </span><span class="casio-lcd-line">                 </span><span class="casio-lcd-line">                 </span></div>
+            </div>
+          </div>
+
+          <!-- LCD Pagination Controls -->
+          <div class="flex items-center justify-between pt-1">
+            <button
+              id="btn-lcd-prev"
+              type="button"
+              class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-slate-700 transition"
+            >
+              ← Prev
+            </button>
+            <span id="lcd-char-range" class="text-xs text-slate-500">Lines 1–4</span>
+            <button
+              id="btn-lcd-next"
+              type="button"
+              class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-slate-700 transition"
+            >
+              Next →
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Bottom Section: Collapsible Character Mapping Reference Table -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <button id="btn-toggle-ref" type="button" class="flex items-center gap-2 text-left group">
+          <svg id="ref-chevron" class="w-4 h-4 text-slate-500 transition-transform rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+          </svg>
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900 group-hover:text-slate-700">Character Mapping Reference</h2>
+            <p class="text-xs text-slate-500">Click any character to insert it into the input box</p>
+          </div>
+        </button>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <input
+            id="ref-search"
+            type="text"
+            placeholder="Filter char or hex..."
+            class="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 w-40 sm:w-48"
+          />
+          <div class="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+            <button data-reftab="f4" type="button" class="reftab-btn px-3 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm">
+              F4 Vietnamese (F410–F495)
+            </button>
+            <button data-reftab="font" type="button" class="reftab-btn px-3 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900">
+              FONT_MAP (10–E9)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ref-body" class="p-5">
+        <div id="ref-grid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 gap-2"></div>
+        <div id="ref-empty" class="hidden text-center py-6 text-xs text-slate-500">No matching characters found.</div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg opacity-0 translate-y-2 pointer-events-none z-50"
+  >
+    Copied to clipboard!
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CHARACTER MAPPING DATA (EXACT FROM PROMPT)
+    // =========================================================================
+
+    const F4_CHARS = [
+      // 10-1F
+      'Ạ', 'Ấ', 'Ầ', 'Ặ', 'Ắ', 'Ằ', 'Ẳ', 'Ậ', 'Ẽ', 'Ẹ', 'Ế', 'Ề', 'Ể', 'Ễ', 'Ệ', 'Ố',
+      // 20-2F
+      'Ồ', 'Ổ', 'Ỗ', 'Ộ', 'Ợ', 'Ớ', 'Ờ', 'Ở', 'Ị', 'Ỏ', 'Ọ', 'Ỉ', 'Ù', 'Ũ', 'Ụ', 'Ỳ',
+      // 30-3F
+      'Õ', 'ắ', 'ằ', 'ặ', 'ấ', 'ầ', 'ẩ', 'ậ', 'ẽ', 'ẹ', 'ế', 'ề', 'ể', 'ễ', 'ệ', 'ố',
+      // 40-4F
+      'ồ', 'ổ', 'ỗ', 'Ỡ', 'Ơ', 'ộ', 'ờ', 'ở', 'ị', 'Ự', 'Ứ', 'Ừ', 'Ữ', 'ơ', 'ớ', 'Ư',
+      // 50-5F
+      'À', 'Á', 'Â', 'Ã', 'Ả', 'Ă', 'ẳ', 'ẵ', 'È', 'É', 'Ê', 'Ẻ', 'Ì', 'Í', 'Ĩ', 'ỳ',
+      // 60-6F
+      'Đ', 'ứ', 'ò', 'ó', 'ô', 'ạ', 'ỷ', 'ừ', 'ử', 'Ù', 'Ú', 'ỹ', 'ỵ', 'Ý', 'ỡ', 'ư',
+      // 70-7F
+      'à', 'á', 'â', 'ã', 'ả', 'ă', 'ữ', 'ẫ', 'è', 'é', 'ê', 'ẻ', 'ì', 'í', 'ĩ', 'ỉ',
+      // 80-8F
+      'đ', 'ự', 'ò', 'ó', 'ô', 'õ', 'ỏ', 'ọ', 'ụ', 'ù', 'ú', 'ũ', 'ủ', 'ý', 'ợ', 'Ữ',
+      // 90-95
+      'Ả', 'Ã', 'Ẫ', 'Ỷ', 'Ỹ', 'Ỵ',
+    ];
+
+    const FONT_MAP = {
+      // Row 1
+      '10': '𝓍', '11': '𝓎', '12': '𝓏', '13': '…', '14': '▲', '15': '▼', '16': '▶', '17': 'ˍ', '18': '$', '19': '◁', '1A': '&', '1C': 'ᴛ', '1E': 'ₜ', '1F': '₅',
+      // Row 2
+      '20': ' ', '21': '!', '22': '"', '23': '#', '24': '×', '25': '%', '26': '÷', '27': "'", '28': '(', '29': ')', '2A': '·', '2B': '+', '2C': ',', '2D': '-', '2E': '.', '2F': '/',
+      // Row 3
+      '30': '0', '31': '1', '32': '2', '33': '3', '34': '4', '35': '5', '36': '6', '37': '7', '38': '8', '39': '9', '3A': ':', '3B': ';', '3C': '<', '3D': '=', '3E': '>', '3F': '?',
+      // Row 4
+      '40': '@', '41': 'A', '42': 'B', '43': 'C', '44': 'D', '45': 'E', '46': 'F', '47': 'G', '48': 'H', '49': 'I', '4A': 'J', '4B': 'K', '4C': 'L', '4D': 'M', '4E': 'N', '4F': 'O',
+      // Row 5
+      '50': 'P', '51': 'Q', '52': 'R', '53': 'S', '54': 'T', '55': 'U', '56': 'V', '57': 'W', '58': 'X', '59': 'Y', '5A': 'Z', '5B': '[', '5C': '°', '5D': ']', '5E': '^', '5F': '_',
+      // Row 6
+      '60': '−', '61': 'a', '62': 'b', '63': 'c', '64': 'd', '65': 'e', '66': 'f', '67': 'g', '68': 'h', '69': 'i', '6A': 'j', '6B': 'k', '6C': 'l', '6D': 'm', '6E': 'n', '6F': 'o',
+      // Row 7
+      '70': 'p', '71': 'q', '72': 'r', '73': 's', '74': 't', '75': 'u', '76': 'v', '77': 'w', '78': 'x', '79': 'y', '7A': 'z', '7B': '{', '7C': '|', '7D': '}', '7E': '~', '7F': '⊢',
+      // Row 8
+      '84': '∞', '85': '°', 86: 'ʳ', 87: 'ᵍ', '88': '∠', '8D': '→', '8E': '∏', '8F': '⇒',
+      // Row 9
+      '93': '⌟', '94': '≤', '95': '≠', '96': '≥', '97': '⇩', '98': '√', '99': '∫', '9A': 'ᴀ', '9B': 'ʙ', '9C': 'ᴄ', '9D': 'ₙ', '9E': '▶', '9F': '◀',
+      // Row A
+      'A0': '⁰', 'A1': '¹', 'A2': '²', 'A3': '³', 'A4': '⁴', 'A5': '⁵', 'A6': '⁶', 'A7': '⁷', 'A8': '⁸', 'A9': '⁹', 'AD': '₍', 'AE': '₎', 'AF': '±',
+      // Row B
+      'B0': '₀', 'B1': '₁', 'B2': '₂', 'B4': '₀', 'B5': '₁', 'B6': '₂', 'B7': 'μ', 'BF': '▷',
+      // Row C
+      'C0': 'Σ', 'C1': 'α', 'C2': 'γ', 'C3': 'ε', 'C4': 'θ', 'C5': 'λ', 'C6': '𝜇', 'C7': 'π', 'C8': 'σ', 'C9': 'ϕ', 'CA': 'ℓ', 'CB': 'ℏ', 'CC': '■', 'CD': '□', 'CE': '₃', 'CF': '＿',
+      // Row D
+      'D0': '𝐟', 'D1': '𝐩', 'D2': '𝐧', 'D3': '𝝁', 'D4': '𝐦', 'D5': '𝐤', 'D6': '𝐌', 'D7': '𝐆', 'D8': '𝐓', 'D9': '𝐏', 'DA': '𝐄', 'DB': '𝐹', 'DC': 'ₚ', 'DD': 'ₑ', 'DE': 'ᴊ', 'DF': 'ᴋ',
+      // Row E
+      'E0': 'τ', 'E3': 'Å', 'E7': '✂', 'E8': '❐', 'E9': '┗',
+    };
+
+    // Build reverse lookup maps (prioritizing first occurrence for canonical hex)
+    const CHAR_TO_HEX = {};
+
+    // Prioritize FONT_MAP first for standard ASCII/symbols
+    for (const [hex, ch] of Object.entries(FONT_MAP)) {
+      if (!(ch in CHAR_TO_HEX)) {
+        CHAR_TO_HEX[ch] = [hex.toUpperCase()];
+      }
+    }
+
+    // Add F4_CHARS for Vietnamese characters (index 0 => 0x10)
+    const F4_HEX_TO_CHAR = {};
+    F4_CHARS.forEach((ch, idx) => {
+      const byte2 = (0x10 + idx).toString(16).toUpperCase().padStart(2, '0');
+      F4_HEX_TO_CHAR[byte2] = ch;
+      if (!(ch in CHAR_TO_HEX)) {
+        CHAR_TO_HEX[ch] = ['F4', byte2];
+      }
+    });
+
+    // Special Private Use Area / font glyph overrides exclusively for CASIO-CY-Display-Font
+    const LCD_GLYPH_MAP = {
+      '10': '\uE010',
+      '11': '\uE011',
+      '12': '\uE012',
+      '7F': '\uE07F',
+      '84': '\uE084',
+      '8E': '∏',
+      '93': '⌟',
+      'AF': '\uE0AF',
+      'B7': '\uE0B7',
+      'C0': '\uE0C0',
+      'C1': '\uE0C1',
+      'C2': '\uE0C2',
+      'C3': '\uE0C3',
+      'C4': '\uE0C4',
+      'C5': '\uE0C5',
+      'C7': '\uE0C7',
+      'C8': '\uE0C8',
+      'C9': '\uE0C9',
+      'E0': '\uE0E0',
+      'E7': '\uE0E7',
+      'E8': '\uE0E8',
+      'E9': '\uE0E9',
+    };
+
+    // Map a single Unicode character to its LCD glyph using LCD_GLYPH_MAP when applicable
+    function toLcdGlyph(ch) {
+      if (ch in CHAR_TO_HEX) {
+        const bytes = CHAR_TO_HEX[ch];
+        if (bytes.length === 1) {
+          const hex = bytes[0].toUpperCase();
+          if (hex in LCD_GLYPH_MAP) {
+            return LCD_GLYPH_MAP[hex];
+          }
+        }
+      }
+      return ch;
+    }
+
+    // Map a single-byte hex code directly to U+E0<hex> for CASIO-CY-Display-Font
+    function hexToLcdGlyph(hexByte) {
+      const byteVal = parseInt(hexByte, 16);
+      if (!Number.isNaN(byteVal) && byteVal >= 0x10 && byteVal <= 0xEF) {
+        return String.fromCodePoint(0xE000 + byteVal);
+      }
+      return '';
+    }
+
+    // =========================================================================
+    // 2. APP STATE & DOM REFERENCES
+    // =========================================================================
+
+    const state = {
+      mode: 'encode',
+      format: 'spaced',
+      uppercase: true,
+      lcdPage: 0,
+      lcdLines: [],
+      lcdRawText: '',
+      refOpen: true,
+      refTab: 'f4',
+    };
+
+    const el = {
+      tabEncode: document.getElementById('tab-encode'),
+      tabDecode: document.getElementById('tab-decode'),
+      panelEncode: document.getElementById('panel-encode'),
+      panelDecode: document.getElementById('panel-decode'),
+      textInput: document.getElementById('text-input'),
+      inputStats: document.getElementById('input-stats'),
+      unmappedWarning: document.getElementById('unmapped-warning'),
+      unmappedList: document.getElementById('unmapped-list'),
+      fmtBtns: document.querySelectorAll('.fmt-btn'),
+      btnCaseToggle: document.getElementById('btn-case-toggle'),
+      hexOutput: document.getElementById('hex-output'),
+      btnCopyHex: document.getElementById('btn-copy-hex'),
+      copyLabel: document.getElementById('copy-label'),
+      btnSampleVn: document.getElementById('btn-sample-vn'),
+      btnClearText: document.getElementById('btn-clear-text'),
+      hexDecodeInput: document.getElementById('hex-decode-input'),
+      decodeWarning: document.getElementById('decode-warning'),
+      decodeUnknownList: document.getElementById('decode-unknown-list'),
+      textDecodeOutput: document.getElementById('text-decode-output'),
+      btnCopyDecoded: document.getElementById('btn-copy-decoded'),
+      btnSampleHex: document.getElementById('btn-sample-hex'),
+      btnClearHex: document.getElementById('btn-clear-hex'),
+      lcdScreen: document.getElementById('casio-lcd-screen'),
+      lcdPageBadge: document.getElementById('lcd-page-badge'),
+      lcdCharRange: document.getElementById('lcd-char-range'),
+      btnLcdPrev: document.getElementById('btn-lcd-prev'),
+      btnLcdNext: document.getElementById('btn-lcd-next'),
+      btnToggleRef: document.getElementById('btn-toggle-ref'),
+      refChevron: document.getElementById('ref-chevron'),
+      refBody: document.getElementById('ref-body'),
+      refSearch: document.getElementById('ref-search'),
+      refTabBtns: document.querySelectorAll('.reftab-btn'),
+      refGrid: document.getElementById('ref-grid'),
+      refEmpty: document.getElementById('ref-empty'),
+      toast: document.getElementById('toast'),
+    };
+
+    let toastTimer = null;
+    function showToast(message) {
+      el.toast.textContent = message;
+      el.toast.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+      el.toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.toast.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+        el.toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 1800);
+    }
+
+    function copyTextToClipboard(text, label) {
+      if (!text) {
+        showToast('Nothing to copy');
+        return;
+      }
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      temp.style.position = 'fixed';
+      temp.style.left = '-9999px';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast(label || 'Copied to clipboard!');
+      } catch (err) {
+        showToast('Copy failed');
+      }
+      document.body.removeChild(temp);
+    }
+
+    function formatBytes(bytes) {
+      const cased = state.uppercase
+        ? bytes.map(b => b.toUpperCase())
+        : bytes.map(b => b.toLowerCase());
+
+      if (state.format === 'continuous') {
+        return cased.join('');
+      }
+      if (state.format === '0x') {
+        return cased.map(b => '0x' + b).join(', ');
+      }
+      return cased.join(' ');
+    }
+
+    /**
+     * Wraps input text strictly into 17-character lines for the Casio LCD.
+     * Respects explicit newlines.
+     */
+    function buildLcdLines(text) {
+      const MAX_COLS = 17;
+      const lines = [];
+      const rawLines = text.replace(/\r\n/g, '\n').split('\n');
+
+      for (const raw of rawLines) {
+        const chars = Array.from(raw);
+        if (chars.length === 0) {
+          lines.push(' '.repeat(MAX_COLS));
+          continue;
+        }
+        for (let i = 0; i < chars.length; i += MAX_COLS) {
+          const chunk = chars.slice(i, i + MAX_COLS).join('');
+          lines.push(chunk + ' '.repeat(Math.max(0, MAX_COLS - Array.from(chunk).length)));
+        }
+      }
+
+      if (lines.length === 0) {
+        lines.push(' '.repeat(MAX_COLS));
+      }
+      return lines;
+    }
+
+    function renderLcd(text, isPreMapped = false) {
+      state.lcdLines = buildLcdLines(text);
+      const totalPages = Math.max(1, Math.ceil(state.lcdLines.length / 4));
+      if (state.lcdPage >= totalPages) {
+        state.lcdPage = totalPages - 1;
+      }
+
+      const startLine = state.lcdPage * 4;
+      const visible = [];
+      for (let i = 0; i < 4; i++) {
+        visible.push(state.lcdLines[startLine + i] || '                 ');
+      }
+
+      el.lcdScreen.innerHTML = visible
+        .map(line => {
+          const mappedLine = isPreMapped
+            ? line
+            : Array.from(line).map(toLcdGlyph).join('');
+          return `<span class="casio-lcd-line">${escapeHtml(mappedLine)}</span>`;
+        })
+        .join('');
+
+      el.lcdPageBadge.textContent = `Page ${state.lcdPage + 1} / ${totalPages}`;
+      el.lcdCharRange.textContent = `Lines ${startLine + 1}–${startLine + 4} of ${state.lcdLines.length}`;
+      el.btnLcdPrev.disabled = state.lcdPage <= 0;
+      el.btnLcdNext.disabled = state.lcdPage >= totalPages - 1;
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // =========================================================================
+    // 4. ENCODE & DECODE LOGIC
+    // =========================================================================
+
+    function updateEncode() {
+      const text = el.textInput.value;
+      const bytes = [];
+      const unmapped = [];
+
+      // Iterate by Unicode code point (handles 𝓍, 𝓎, 𝓏 properly)
+      for (const ch of Array.from(text)) {
+        if (ch === '\n' || ch === '\r') {
+          continue;
+        }
+        if (ch in CHAR_TO_HEX) {
+          bytes.push(...CHAR_TO_HEX[ch]);
+        } else {
+          if (!unmapped.includes(ch)) {
+            unmapped.push(ch);
+          }
+        }
+      }
+
+      el.hexOutput.value = formatBytes(bytes);
+
+      const lineCount = buildLcdLines(text).length;
+      const charCount = Array.from(text.replace(/\r?\n/g, '')).length;
+      el.inputStats.textContent = `${charCount} chars · ${bytes.length} bytes · ${lineCount} line${lineCount === 1 ? '' : 's'}`;
+
+      if (unmapped.length > 0) {
+        el.unmappedWarning.classList.remove('hidden');
+        el.unmappedList.innerHTML = unmapped
+          .map(c => `<span class="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300">${escapeHtml(c)}</span>`)
+          .join('');
+      } else {
+        el.unmappedWarning.classList.add('hidden');
+      }
+
+      if (state.mode === 'encode') {
+        renderLcd(text);
+      }
+    }
+
+    function updateDecode() {
+      const raw = el.hexDecodeInput.value;
+      // Strip 0x prefixes, commas, whitespace, and extract valid hex pairs
+      const cleaned = raw.replace(/0x/gi, '').replace(/[^0-9a-fA-F]/g, '');
+      const tokens = [];
+      for (let i = 0; i < cleaned.length; i += 2) {
+        if (i + 1 < cleaned.length) {
+          tokens.push(cleaned.slice(i, i + 2).toUpperCase());
+        }
+      }
+
+      let decoded = '';
+      let lcdText = '';
+      const unknown = [];
+
+      for (let i = 0; i < tokens.length; i++) {
+        const b = tokens[i];
+        if (b === 'F4' && i + 1 < tokens.length) {
+          const next = tokens[i + 1];
+          if (next in F4_HEX_TO_CHAR) {
+            const vnChar = F4_HEX_TO_CHAR[next];
+            decoded += vnChar;
+            lcdText += vnChar;
+            i++;
+            continue;
+          } else {
+            unknown.push('F4' + next);
+            i++;
+            continue;
+          }
+        }
+
+        const byteVal = parseInt(b, 16);
+        if (byteVal >= 0x10 && byteVal <= 0xEF) {
+          lcdText += String.fromCodePoint(0xE000 + byteVal);
+        }
+
+        if (b in FONT_MAP) {
+          decoded += FONT_MAP[b];
+        } else {
+          unknown.push(b);
+          if (!(byteVal >= 0x10 && byteVal <= 0xEF)) {
+            lcdText += ' ';
+          }
+        }
+      }
+
+      el.textDecodeOutput.value = decoded;
+      state.lcdRawText = lcdText;
+
+      if (unknown.length > 0) {
+        el.decodeWarning.classList.remove('hidden');
+        el.decodeUnknownList.innerHTML = unknown
+          .map(u => `<span class="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300">${escapeHtml(u)}</span>`)
+          .join('');
+      } else {
+        el.decodeWarning.classList.add('hidden');
+      }
+
+      if (state.mode === 'decode') {
+        renderLcd(lcdText, true);
+      }
+    }
+
+    // =========================================================================
+    // 5. REFERENCE TABLE
+    // =========================================================================
+
+    function renderReferenceTable() {
+      const query = el.refSearch.value.trim().toLowerCase();
+      let items = [];
+
+      if (state.refTab === 'f4') {
+        items = F4_CHARS.map((ch, idx) => ({
+          hex: 'F4' + (0x10 + idx).toString(16).toUpperCase().padStart(2, '0'),
+          ch,
+        }));
+      } else {
+        items = Object.entries(FONT_MAP).map(([hex, ch]) => ({
+          hex: hex.toUpperCase(),
+          ch,
+        }));
+      }
+
+      const filtered = query
+        ? items.filter(it => it.hex.toLowerCase().includes(query) || it.ch.toLowerCase().includes(query))
+        : items;
+
+      if (filtered.length === 0) {
+        el.refGrid.innerHTML = '';
+        el.refEmpty.classList.remove('hidden');
+        return;
+      }
+
+      el.refEmpty.classList.add('hidden');
+      el.refGrid.innerHTML = filtered
+        .map(it => {
+          const displayChar = it.ch === ' ' ? '␣' : escapeHtml(it.ch);
+          const isSingleByte = it.hex.length === 2;
+          const lcdGlyph = isSingleByte
+            ? hexToLcdGlyph(it.hex)
+            : (it.hex in LCD_GLYPH_MAP ? LCD_GLYPH_MAP[it.hex] : '');
+          const lcdBadge = lcdGlyph
+            ? `<span class="mt-1 px-1.5 py-0.5 rounded bg-[#969d94] text-[#121511] text-sm leading-none" style="font-family: 'CASIO-CY-Display-Font', monospace;" title="CASIO LCD Glyph (U+E0${it.hex})">${escapeHtml(lcdGlyph)}</span>`
+            : '';
+          return `
+            <button
+              type="button"
+              data-char="${escapeHtml(it.ch)}"
+              data-hex="${it.hex}"
+              class="ref-cell flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-900 hover:text-white hover:border-slate-900 transition group"
+              title="Insert '${escapeHtml(it.ch)}' (${it.hex})${isSingleByte ? ' · LCD U+E0' + it.hex : ''}"
+            >
+              <span class="text-base sm:text-lg font-medium leading-none mb-1">${displayChar}</span>
+              <span class="text-[10px] font-mono-code text-slate-500 group-hover:text-emerald-300">${it.hex}</span>
+              ${lcdBadge}
+            </button>
+          `;
+        })
+        .join('');
+
+      document.querySelectorAll('.ref-cell').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ch = btn.getAttribute('data-char');
+          const hex = btn.getAttribute('data-hex');
+          if (state.mode === 'encode') {
+            const start = el.textInput.selectionStart;
+            const end = el.textInput.selectionEnd;
+            const val = el.textInput.value;
+            el.textInput.value = val.slice(0, start) + ch + val.slice(end);
+            el.textInput.focus();
+            el.textInput.setSelectionRange(start + ch.length, start + ch.length);
+            updateEncode();
+            showToast(`Inserted "${ch === ' ' ? 'Space' : ch}" (${hex})`);
+          } else {
+            const spaced = hex.length === 4 ? hex.slice(0, 2) + ' ' + hex.slice(2) : hex;
+            el.hexDecodeInput.value = (el.hexDecodeInput.value.trim() + ' ' + spaced).trim();
+            updateDecode();
+            showToast(`Inserted hex ${spaced}`);
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 6. EVENT LISTENERS
+    // =========================================================================
+
+    el.tabEncode.addEventListener('click', () => {
+      state.mode = 'encode';
+      el.tabEncode.className = 'px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition';
+      el.tabDecode.className = 'px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+      el.panelEncode.classList.remove('hidden');
+      el.panelDecode.classList.add('hidden');
+      state.lcdPage = 0;
+      updateEncode();
+    });
+
+    el.tabDecode.addEventListener('click', () => {
+      state.mode = 'decode';
+      el.tabDecode.className = 'px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition';
+      el.tabEncode.className = 'px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+      el.panelDecode.classList.remove('hidden');
+      el.panelEncode.classList.add('hidden');
+      state.lcdPage = 0;
+      updateDecode();
+    });
+
+    el.textInput.addEventListener('input', updateEncode);
+    el.hexDecodeInput.addEventListener('input', updateDecode);
+
+    el.fmtBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.format = btn.getAttribute('data-format');
+        el.fmtBtns.forEach(b => {
+          b.className = b === btn
+            ? 'fmt-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition'
+            : 'fmt-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        });
+        updateEncode();
+      });
+    });
+
+    el.btnCaseToggle.addEventListener('click', () => {
+      state.uppercase = !state.uppercase;
+      el.btnCaseToggle.textContent = state.uppercase ? 'UPPERCASE' : 'lowercase';
+      updateEncode();
+    });
+
+    el.btnCopyHex.addEventListener('click', () => {
+      copyTextToClipboard(el.hexOutput.value, 'Hex copied to clipboard!');
+      el.copyLabel.textContent = 'Copied!';
+      setTimeout(() => { el.copyLabel.textContent = 'Copy Hex'; }, 1200);
+    });
+
+    el.btnCopyDecoded.addEventListener('click', () => {
+      copyTextToClipboard(el.textDecodeOutput.value, 'Decoded text copied!');
+    });
+
+    el.btnSampleVn.addEventListener('click', () => {
+      el.textInput.value = '∑(x²)=∫√xdx ≤ ∞';
+      state.lcdPage = 0;
+      updateEncode();
+    });
+
+    el.btnClearText.addEventListener('click', () => {
+      el.textInput.value = '';
+      state.lcdPage = 0;
+      updateEncode();
+    });
+
+    el.btnSampleHex.addEventListener('click', () => {
+      el.hexDecodeInput.value = 'F4 60 F4 7E 20 98 78 20 C7';
+      state.lcdPage = 0;
+      updateDecode();
+    });
+
+    el.btnClearHex.addEventListener('click', () => {
+      el.hexDecodeInput.value = '';
+      state.lcdPage = 0;
+      updateDecode();
+    });
+
+    el.btnLcdPrev.addEventListener('click', () => {
+      if (state.lcdPage > 0) {
+        state.lcdPage--;
+        if (state.mode === 'decode') {
+          renderLcd(state.lcdRawText || el.textDecodeOutput.value, true);
+        } else {
+          renderLcd(el.textInput.value, false);
+        }
+      }
+    });
+
+    el.btnLcdNext.addEventListener('click', () => {
+      const totalPages = Math.max(1, Math.ceil(state.lcdLines.length / 4));
+      if (state.lcdPage < totalPages - 1) {
+        state.lcdPage++;
+        if (state.mode === 'decode') {
+          renderLcd(state.lcdRawText || el.textDecodeOutput.value, true);
+        } else {
+          renderLcd(el.textInput.value, false);
+        }
+      }
+    });
+
+    el.btnToggleRef.addEventListener('click', () => {
+      state.refOpen = !state.refOpen;
+      el.refBody.classList.toggle('hidden', !state.refOpen);
+      el.refChevron.classList.toggle('rotate-180', state.refOpen);
+    });
+
+    el.refTabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.refTab = btn.getAttribute('data-reftab');
+        el.refTabBtns.forEach(b => {
+          b.className = b === btn
+            ? 'reftab-btn px-3 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm'
+            : 'reftab-btn px-3 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900';
+        });
+        renderReferenceTable();
+      });
+    });
+
+    el.refSearch.addEventListener('input', renderReferenceTable);
+
+    // Initialize
+    updateEncode();
+    renderReferenceTable();
+  </script>
+</body>
+</html>
