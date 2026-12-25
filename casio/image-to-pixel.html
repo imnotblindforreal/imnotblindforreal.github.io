@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image to Casio Pixels</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../favicon.js"></script>
+  <!-- Load Inter & JetBrains Mono fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            shell: '#f4f5f4',
+            card: '#ffffff',
+            hairline: '#e2e8f0',
+            ink: '#0f172a',
+            muted: '#64748b',
+            casioBtn: '#171a16',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- EXACT PROVIDED CASIO LCD STYLES (Source of Truth) -->
+  <style>
+    .casio-lcd {
+      display: inline-block;
+      background-color: #d7dfd2;
+      padding: 8px 10px 9px;
+      border-radius: 6px;
+      box-sizing: border-box;
+      font-family: Arial, Helvetica, sans-serif;
+      user-select: none;
+      line-height: 1;
+    }
+
+    .casio-lcd-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+      padding: 0 2px;
+      color: #9ba397;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .casio-lcd-status-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .casio-lcd-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 11px;
+      height: 11px;
+      padding: 0 1px;
+      border: 1px solid #9ba397;
+      color: #9ba397;
+      font-size: 8px;
+      line-height: 1;
+      box-sizing: border-box;
+    }
+
+    .casio-lcd-badge.is-active {
+      background-color: #171a16;
+      border-color: #171a16;
+      color: #d7dfd2;
+    }
+
+    .casio-lcd-text-ind {
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: #9ba397;
+    }
+
+    .casio-lcd-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 11px;
+      color: #9ba397;
+    }
+
+    .casio-lcd-icon svg {
+      display: block;
+      height: 11px;
+      width: auto;
+      fill: currentColor;
+      stroke: currentColor;
+    }
+
+    .casio-lcd-screen-pixelized {
+      --casio-scale: 2; /* 1 = 192x63px, 2 = 384x126px, 3 = 576x189px */
+      width: calc(192px * var(--casio-scale));
+      height: calc(63px * var(--casio-scale));
+      background-color: #969d94;
+      overflow: hidden;
+    }
+
+    .casio-lcd-screen-pixelized canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+  </style>
+
+  <!-- Minimalist App Shell & Range Slider Styles -->
+  <style>
+    body {
+      background-color: #f4f5f4;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Clean hardware-inspired range slider */
+    input[type="range"].threshold-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 9999px;
+      outline: none;
+    }
+
+    input[type="range"].threshold-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #171a16;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"].threshold-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+    }
+
+    input[type="range"].threshold-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #171a16;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans text-ink flex flex-col">
+
+  <!-- Main Centered Container -->
+  <main class="w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10 flex-1 flex flex-col gap-5">
+
+    <!-- Compact Header -->
+    <header class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 pb-1">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <h1 class="text-xl font-semibold tracking-tight text-ink">Image to Casio Pixels</h1>
+          <span class="font-mono text-[11px] font-medium px-2 py-0.5 rounded-full bg-white border border-hairline text-muted tabular-nums">192×63</span>
+        </div>
+        <p class="text-sm text-muted mt-0.5">Upload any photo or graphic to turn it into crisp monochrome Casio LCD pixels.</p>
+      </div>
+      <div class="flex items-center gap-2 text-xs text-muted font-mono tabular-nums whitespace-nowrap">
+        <span id="statusDot" class="inline-block w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+        <span id="sourceLabel">No image loaded</span>
+      </div>
+    </header>
+
+    <!-- Casio LCD Display Card (Prominently Centered) -->
+    <section class="bg-card border border-hairline rounded-2xl p-5 sm:p-7 shadow-[0_1px_2px_rgba(15,23,42,0.03)] flex flex-col items-center gap-5">
+      <!-- Top bar inside display card -->
+      <div class="w-full flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-medium uppercase tracking-wider text-muted">Live Preview</span>
+          <span class="font-mono text-[11px] text-muted tabular-nums" id="activePixelCount">0 / 12,096 px ON</span>
+        </div>
+        <span id="emptyHint" class="text-xs text-muted">Upload an image below or click <span class="font-medium text-ink">Try sample</span></span>
+      </div>
+
+      <!-- Scrollable wrapper for narrow viewports -->
+      <div class="w-full overflow-x-auto flex justify-center py-2">
+        <!-- EXACT PROVIDED CASIO LCD HTML (Source of Truth) -->
+        <div class="casio-lcd">
+          <div class="casio-lcd-status" aria-hidden="true">
+            <div class="casio-lcd-status-group">
+              <span class="casio-lcd-badge">S</span>
+              <span class="casio-lcd-badge">A</span>
+              <span class="casio-lcd-text-ind">M</span>
+              <span class="casio-lcd-icon">
+                <svg viewBox="0 0 18 11" fill="none">
+                  <path d="M1 5.5h5M4 3.5l2 2-2 2" stroke-width="1.2"/>
+                  <rect x="7.5" y="1.5" width="9" height="8" stroke-width="1.2" fill="none"/>
+                  <line x1="9.5" y1="5.5" x2="14.5" y2="5.5" stroke-width="1"/>
+                </svg>
+              </span>
+              <span class="casio-lcd-icon">
+                <svg viewBox="0 0 18 11" fill="none">
+                  <path d="M1 6.5l2 3 2.5-7h6" stroke-width="1.2"/>
+                  <rect x="7" y="4" width="4.5" height="5" stroke-width="1" fill="none"/>
+                  <path d="M13 6l1.5 1.8L17 3.5" stroke-width="1.2"/>
+                </svg>
+              </span>
+            </div>
+
+            <div class="casio-lcd-status-group">
+              <span class="casio-lcd-badge is-active">D</span>
+              <span class="casio-lcd-badge">R</span>
+              <span class="casio-lcd-badge">G</span>
+            </div>
+
+            <div class="casio-lcd-status-group">
+              <span class="casio-lcd-text-ind">FIX</span>
+              <span class="casio-lcd-text-ind">SCI</span>
+              <span class="casio-lcd-text-ind">E</span>
+              <span class="casio-lcd-text-ind" style="font-style: italic; font-family: Georgia, serif;">i</span>
+              <span class="casio-lcd-icon">
+                <svg viewBox="0 0 10 11" fill="none">
+                  <path d="M9 9H1.5L7.5 2.5" stroke-width="1.2"/>
+                </svg>
+              </span>
+              <span class="casio-lcd-icon">
+                <svg viewBox="0 0 8 11" fill="none">
+                  <path d="M4 1.5v7M1.5 6l2.5 2.8L6.5 6" stroke-width="1.2"/>
+                </svg>
+              </span>
+            </div>
+
+            <div class="casio-lcd-status-group">
+              <span class="casio-lcd-icon">
+                <svg viewBox="0 0 7 9"><polygon points="6,1 1,4.5 6,8" stroke="none"/></svg>
+              </span>
+              <span class="casio-lcd-icon">
+                <svg viewBox="0 0 9 7"><polygon points="1,1 8,1 4.5,6" stroke="none"/></svg>
+              </span>
+              <span class="casio-lcd-icon">
+                <svg viewBox="0 0 9 7"><polygon points="1,6 8,6 4.5,1" stroke="none"/></svg>
+              </span>
+              <span class="casio-lcd-icon">
+                <svg viewBox="0 0 7 9"><polygon points="1,1 6,4.5 1,8" stroke="none"/></svg>
+              </span>
+              <span class="casio-lcd-icon">
+                <svg viewBox="0 0 10 11" fill="none">
+                  <rect x="0.8" y="1.5" width="8.4" height="8" stroke-width="1.1" fill="none"/>
+                  <line x1="3.6" y1="3.2" x2="3.6" y2="7.8" stroke-width="1.3"/>
+                  <line x1="6.4" y1="3.2" x2="6.4" y2="7.8" stroke-width="1.3"/>
+                </svg>
+              </span>
+              <span class="casio-lcd-icon">
+                <svg viewBox="0 0 11 11" fill="none">
+                  <circle cx="5.5" cy="5.5" r="2.2" fill="currentColor" stroke="none"/>
+                  <path d="M5.5 0.5v1.6M5.5 8.9v1.6M0.5 5.5h1.6M8.9 5.5h1.6M2 2l1.1 1.1M7.9 7.9L9 9M9 2L7.9 3.1M3.1 7.9L2 9" stroke-width="1"/>
+                </svg>
+              </span>
+            </div>
+          </div>
+
+          <div class="casio-lcd-screen-pixelized">
+            <canvas width="192" height="63"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Export / Reset Actions -->
+      <div class="w-full flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-hairline">
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="clearBtn"
+            class="px-3 py-1.5 rounded-lg text-xs font-medium border border-hairline bg-white text-muted hover:text-ink hover:border-slate-300 transition-colors cursor-pointer"
+          >
+            Reset / Clear
+          </button>
+          <button
+            type="button"
+            id="downloadBtn"
+            class="px-3 py-1.5 rounded-lg text-xs font-medium bg-casioBtn text-white hover:bg-black transition-colors flex items-center gap-1.5 cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Download PNG (192×63)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls & Upload Card -->
+    <section class="grid grid-cols-1 md:grid-cols-12 gap-5">
+
+      <!-- Left: Step 1 - Image Upload & Quick Samples -->
+      <div class="md:col-span-6 bg-card border border-hairline rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-medium uppercase tracking-wider text-muted">1. Upload Image</h2>
+          <span class="text-[11px] text-muted">PNG, JPG, WebP, GIF, SVG</span>
+        </div>
+
+        <!-- Drag & Drop Zone -->
+        <div
+          id="dropZone"
+          class="relative flex-1 min-h-[140px] border border-dashed border-slate-300 hover:border-casioBtn rounded-xl bg-shell/60 hover:bg-shell transition-colors flex flex-col items-center justify-center p-5 text-center cursor-pointer"
+        >
+          <input
+            type="file"
+            id="fileInput"
+            accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/*"
+            class="sr-only"
+          />
+          <svg class="w-6 h-6 text-muted mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <polyline points="21 15 16 10 5 21" />
+          </svg>
+          <p class="text-sm font-medium text-ink">Drop an image here, click to browse, or paste image</p>
+          <p class="text-xs text-muted mt-1">Automatically converted to black &amp; white pixels</p>
+        </div>
+
+        <!-- Quick Test Sample Buttons -->
+        <div class="flex flex-col gap-2">
+          <span class="text-[11px] font-medium text-muted">No image handy? Try a sample:</span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-sample="badge" class="sample-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-hairline bg-white text-ink hover:bg-shell transition-colors cursor-pointer">
+              Try sample: Casio
+            </button>
+            <button type="button" data-sample="sine" class="sample-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-hairline bg-white text-ink hover:bg-shell transition-colors cursor-pointer">
+              Sine Wave
+            </button>
+            <button type="button" data-sample="checker" class="sample-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-hairline bg-white text-ink hover:bg-shell transition-colors cursor-pointer">
+              Gradient Grid
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Step 2 - Conversion Controls -->
+      <div class="md:col-span-6 bg-card border border-hairline rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] flex flex-col justify-between gap-5">
+        <div class="flex flex-col gap-5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-medium uppercase tracking-wider text-muted">2. Adjust Look</h2>
+            <span id="invertBadge" class="hidden font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-casioBtn text-white uppercase">Inverted</span>
+          </div>
+
+          <!-- Threshold Slider -->
+          <div class="flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <label for="thresholdSlider" class="text-sm font-medium text-ink">Threshold</label>
+              <span id="thresholdValue" class="font-mono text-sm font-semibold text-ink bg-shell border border-hairline px-2 py-0.5 rounded-md tabular-nums">128</span>
+            </div>
+            <input
+              type="range"
+              id="thresholdSlider"
+              min="0"
+              max="255"
+              value="128"
+              class="threshold-slider"
+            />
+            <div class="flex justify-between text-[11px] text-muted">
+              <span>Lighter (fewer dark pixels)</span>
+              <span>Darker (more dark pixels)</span>
+            </div>
+          </div>
+
+          <!-- Fit Mode Selector -->
+          <div class="flex flex-col gap-2">
+            <span class="text-sm font-medium text-ink">How should the image fit?</span>
+            <div class="grid grid-cols-3 gap-1.5 bg-shell p-1 rounded-xl border border-hairline" role="group" aria-label="Image fit mode">
+              <button type="button" data-fit="contain" class="fit-btn py-1.5 rounded-lg text-xs font-medium transition-colors bg-white text-ink shadow-sm border border-hairline/70 cursor-pointer">Fit</button>
+              <button type="button" data-fit="cover" class="fit-btn py-1.5 rounded-lg text-xs font-medium transition-colors text-muted hover:text-ink cursor-pointer">Fill</button>
+              <button type="button" data-fit="stretch" class="fit-btn py-1.5 rounded-lg text-xs font-medium transition-colors text-muted hover:text-ink cursor-pointer">Stretch</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Invert Toggle Button -->
+        <div class="pt-3 border-t border-hairline flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-medium text-ink">Invert</div>
+            <div class="text-xs text-muted">Swap dark and light pixels</div>
+          </div>
+          <button
+            type="button"
+            id="invertBtn"
+            aria-pressed="false"
+            class="px-4 py-2 rounded-xl text-sm font-medium border border-hairline bg-white text-ink hover:bg-shell transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Invert: OFF
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Step 3: Drawing Instructions Card -->
+    <section class="bg-card border border-hairline rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] flex flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xs font-medium uppercase tracking-wider text-muted">3. Drawing Instructions</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="instrStats" class="font-mono text-[11px] text-muted bg-shell border border-hairline px-2 py-1 rounded-lg tabular-nums">
+            0 presses · 0 steps
+          </span>
+          <button
+            type="button"
+            id="copyInstrBtn"
+            class="px-3 py-1.5 rounded-lg text-xs font-medium border border-hairline bg-white text-ink hover:bg-shell transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            disabled
+          >
+            Copy
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact button legend -->
+      <div class="flex flex-wrap items-center gap-2 text-[11px] text-muted">
+        <span class="inline-flex items-center gap-1"><kbd class="font-mono font-semibold text-ink bg-shell border border-hairline rounded px-1.5 py-0.5">[→]</kbd> right</span>
+        <span class="inline-flex items-center gap-1"><kbd class="font-mono font-semibold text-ink bg-shell border border-hairline rounded px-1.5 py-0.5">[←]</kbd> left</span>
+        <span class="inline-flex items-center gap-1"><kbd class="font-mono font-semibold text-ink bg-shell border border-hairline rounded px-1.5 py-0.5">[↑]</kbd> up</span>
+        <span class="inline-flex items-center gap-1"><kbd class="font-mono font-semibold text-ink bg-shell border border-hairline rounded px-1.5 py-0.5">[↓]</kbd> down</span>
+        <span class="inline-flex items-center gap-1"><kbd class="font-mono font-semibold text-ink bg-shell border border-hairline rounded px-1.5 py-0.5">[1]</kbd> color pixel</span>
+        <span class="inline-flex items-center gap-1"><span class="font-mono text-ink">×N</span> repeat sequence</span>
+      </div>
+
+      <!-- Scrollable instruction output -->
+      <div
+        id="instrOutput"
+        class="w-full max-h-64 overflow-y-auto rounded-xl border border-hairline bg-shell/60 p-3.5 font-mono text-xs text-ink flex flex-wrap gap-1.5 content-start"
+      >
+        <span class="text-muted font-sans">Upload an image or click a sample to generate button instructions.</span>
+      </div>
+    </section>
+
+    <!-- Non-blocking Inline Toast Message (Replaces alert()) -->
+    <div
+      id="toast"
+      class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-casioBtn text-white text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"
+      role="status"
+      aria-live="polite"
+    ></div>
+
+  </main>
+
+  <!-- EXACT PROVIDED CASIO LCD ENGINE (Source of Truth) -->
+  <script>
+    (() => {
+      const LCD_WIDTH = 192;
+      const LCD_HEIGHT = 63;
+      const COLOR_BG = '#969d94';
+      const COLOR_ON = '#121511';
+
+      const canvas = document.querySelector('.casio-lcd-screen-pixelized canvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      ctx.imageSmoothingEnabled = false;
+
+      const casioLCD = {
+        width: LCD_WIDTH,
+        height: LCD_HEIGHT,
+        ctx,
+
+        clear() {
+          ctx.fillStyle = COLOR_BG;
+          ctx.fillRect(0, 0, LCD_WIDTH, LCD_HEIGHT);
+        },
+
+        setPixel(x, y, on = true) {
+          if (x < 0 || x >= LCD_WIDTH || y < 0 || y >= LCD_HEIGHT) return;
+          ctx.fillStyle = on ? COLOR_ON : COLOR_BG;
+          ctx.fillRect(x | 0, y | 0, 1, 1);
+        },
+
+        fillRect(x, y, w, h, on = true) {
+          ctx.fillStyle = on ? COLOR_ON : COLOR_BG;
+          ctx.fillRect(x | 0, y | 0, w | 0, h | 0);
+        },
+
+        drawBitmap(x, y, rows) {
+          for (let row = 0; row < rows.length; row++) {
+            for (let col = 0; col < rows[row].length; col++) {
+              const ch = rows[row][col];
+              if (ch === '1' || ch === '#') {
+                this.setPixel(x + col, y + row, true);
+              }
+            }
+          }
+        }
+      };
+
+      window.casioLCD = casioLCD;
+
+      // Start blank
+      casioLCD.clear();
+    })();
+  </script>
+
+  <!-- Application Logic: Upload, Grayscale, Threshold, Invert, Scale, Samples, Export -->
+  <script>
+    (() => {
+      const LCD_W = window.casioLCD.width;   // 192
+      const LCD_H = window.casioLCD.height;  // 63
+
+      // Offscreen canvas for resizing & extracting grayscale luminance
+      const offscreen = document.createElement('canvas');
+      offscreen.width = LCD_W;
+      offscreen.height = LCD_H;
+      const offCtx = offscreen.getContext('2d', { willReadFrequently: true });
+
+      // App State
+      let currentSource = null;      // HTMLImageElement or HTMLCanvasElement
+      let currentSourceName = '';
+      let threshold = 128;
+      let inverted = false;
+      let fitMode = 'contain';       // 'contain' | 'cover' | 'stretch'
+
+      // Cached grayscale buffer (length = 192 * 63) for fast live threshold dragging
+      let grayBuffer = new Uint8Array(LCD_W * LCD_H);
+      let hasImage = false;
+
+      // DOM References
+      const screenEl = document.querySelector('.casio-lcd-screen-pixelized');
+      const lcdCanvas = screenEl.querySelector('canvas');
+      const dropZone = document.getElementById('dropZone');
+      const fileInput = document.getElementById('fileInput');
+      const thresholdSlider = document.getElementById('thresholdSlider');
+      const thresholdValue = document.getElementById('thresholdValue');
+      const invertBtn = document.getElementById('invertBtn');
+      const invertBadge = document.getElementById('invertBadge');
+      const clearBtn = document.getElementById('clearBtn');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const sourceLabel = document.getElementById('sourceLabel');
+      const statusDot = document.getElementById('statusDot');
+      const activePixelCount = document.getElementById('activePixelCount');
+      const emptyHint = document.getElementById('emptyHint');
+      const toastEl = document.getElementById('toast');
+      const fitBtns = document.querySelectorAll('.fit-btn');
+      const sampleBtns = document.querySelectorAll('.sample-btn');
+      const instrOutput = document.getElementById('instrOutput');
+      const instrStats = document.getElementById('instrStats');
+      const copyInstrBtn = document.getElementById('copyInstrBtn');
+
+      let currentInstrText = '';
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0');
+        toastEl.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('opacity-100');
+          toastEl.classList.add('opacity-0');
+        }, 2200);
+      }
+
+      function updateStatusUI() {
+        if (hasImage) {
+          sourceLabel.textContent = currentSourceName;
+          statusDot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-emerald-500';
+          emptyHint.classList.add('hidden');
+        } else {
+          sourceLabel.textContent = 'No image loaded';
+          statusDot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-slate-300';
+          activePixelCount.textContent = `0 / ${(LCD_W * LCD_H).toLocaleString()} px ON`;
+          emptyHint.classList.remove('hidden');
+        }
+      }
+
+      /**
+       * Generates compact button-press instructions ([→], [←], [↑], [↓], [1])
+       * to draw the active pixels on the 192x63 LCD starting from (0, 0).
+       * Uses a dynamic row-direction picker (left-to-right vs right-to-left)
+       * to minimize total horizontal + vertical cursor movements.
+       */
+      function buildDrawingInstructions(activeGrid) {
+        const steps = []; // Array of { type: 'move' | 'draw', dir?: string, count: number }
+        let totalPresses = 0;
+
+        // Collect all non-empty rows with their minX, maxX, and pixel X list
+        const rows = [];
+        for (let y = 0; y < LCD_H; y++) {
+          const xs = [];
+          const rowOffset = y * LCD_W;
+          for (let x = 0; x < LCD_W; x++) {
+            if (activeGrid[rowOffset + x] === 1) xs.push(x);
+          }
+          if (xs.length > 0) {
+            rows.push({ y, xs, minX: xs[0], maxX: xs[xs.length - 1] });
+          }
+        }
+
+        // Walk each non-empty row starting from (0, 0), picking whichever end is closer
+        let cx = 0;
+        let cy = 0;
+
+        const pushMove = (dx, dy) => {
+          if (dy !== 0) {
+            steps.push({ type: 'move', dir: dy > 0 ? '↓' : '↑', count: Math.abs(dy) });
+            totalPresses += Math.abs(dy);
+            cy += dy;
+          }
+          if (dx !== 0) {
+            steps.push({ type: 'move', dir: dx > 0 ? '→' : '←', count: Math.abs(dx) });
+            totalPresses += Math.abs(dx);
+            cx += dx;
+          }
+        };
+
+        for (let r = 0; r < rows.length; r++) {
+          const row = rows[r];
+          const distToLeft = Math.abs(cx - row.minX);
+          const distToRight = Math.abs(cx - row.maxX);
+          const goRight = distToLeft <= distToRight;
+          const orderedXs = goRight ? row.xs : row.xs.slice().reverse();
+
+          for (let i = 0; i < orderedXs.length; i++) {
+            const tx = orderedXs[i];
+            pushMove(tx - cx, row.y - cy);
+            steps.push({ type: 'draw', count: 1 });
+            totalPresses += 1;
+          }
+        }
+
+        // Compress consecutive repeating sequences into [{ tokens: [...], repeat: N }]
+        const rawTokens = steps.map((s) => (s.type === 'draw' ? '1' : `${s.dir} ${s.count}`));
+        const groups = [];
+        let idx = 0;
+
+        while (idx < rawTokens.length) {
+          let bestLen = 1;
+          let bestRepeat = 1;
+          const maxLen = Math.min(4, Math.floor((rawTokens.length - idx) / 2));
+
+          for (let len = 1; len <= maxLen; len++) {
+            let repeat = 1;
+            while (idx + (repeat + 1) * len <= rawTokens.length) {
+              let match = true;
+              for (let k = 0; k < len; k++) {
+                if (rawTokens[idx + k] !== rawTokens[idx + repeat * len + k]) {
+                  match = false;
+                  break;
+                }
+              }
+              if (!match) break;
+              repeat++;
+            }
+            if (repeat > 1 && repeat * len > bestRepeat * bestLen) {
+              bestLen = len;
+              bestRepeat = repeat;
+            }
+          }
+
+          if (bestRepeat > 1) {
+            groups.push({ tokens: rawTokens.slice(idx, idx + bestLen), repeat: bestRepeat });
+            idx += bestLen * bestRepeat;
+          } else {
+            groups.push({ tokens: [rawTokens[idx]], repeat: 1 });
+            idx += 1;
+          }
+        }
+
+        const formatGroup = (g) => {
+          const inner = g.tokens.map((t) => (t === '1' ? '1' : t)).join(', ');
+          return g.repeat > 1 ? `[${inner}] ×${g.repeat}` : `[${inner}]`;
+        };
+
+        const text = groups.map(formatGroup).join(' ');
+
+        return { groups, rawStepCount: steps.length, totalPresses, text };
+      }
+
+      function renderInstructions(groups, rawStepCount, totalPresses, text) {
+        currentInstrText = text;
+
+        if (!hasImage || groups.length === 0) {
+          instrStats.textContent = '0 presses · 0 steps';
+          copyInstrBtn.disabled = true;
+          instrOutput.innerHTML = hasImage
+            ? '<span class="text-muted font-sans">No active pixels to draw.</span>'
+            : '<span class="text-muted font-sans">Upload an image or click a sample to generate button instructions.</span>';
+          return;
+        }
+
+        instrStats.textContent = `${totalPresses.toLocaleString()} presses · ${groups.length.toLocaleString()} items`;
+        copyInstrBtn.disabled = false;
+
+        // Render plain, calm monospace text so it's easy on the eyes
+        const MAX_ITEMS = 1500;
+        const shown = groups.slice(0, MAX_ITEMS).map((g) => {
+          const inner = g.tokens.join(', ');
+          return g.repeat > 1 ? `[${inner}] ×${g.repeat}` : `[${inner}]`;
+        });
+
+        let output = shown.join('  ');
+        if (groups.length > MAX_ITEMS) {
+          output += `\n\n…showing first ${MAX_ITEMS.toLocaleString()} of ${groups.length.toLocaleString()} grouped items (${rawStepCount.toLocaleString()} raw steps). Click "Copy" to get all instructions.`;
+        }
+
+        instrOutput.textContent = output;
+      }
+
+      /**
+       * Renders grayBuffer onto window.casioLCD using threshold and inverted state.
+       */
+      function renderToLCD() {
+        window.casioLCD.clear();
+
+        if (!hasImage) {
+          activePixelCount.textContent = `0 / ${(LCD_W * LCD_H).toLocaleString()} px ON`;
+          renderInstructions([], 0, 0, '');
+          return;
+        }
+
+        const activeGrid = new Uint8Array(LCD_W * LCD_H);
+        let onCount = 0;
+        for (let y = 0; y < LCD_H; y++) {
+          const rowOffset = y * LCD_W;
+          for (let x = 0; x < LCD_W; x++) {
+            const lum = grayBuffer[rowOffset + x];
+            let isOn = lum < threshold; // Dark pixels turn ON
+            if (inverted) isOn = !isOn;
+            if (isOn) {
+              window.casioLCD.setPixel(x, y, true);
+              activeGrid[rowOffset + x] = 1;
+              onCount++;
+            }
+          }
+        }
+
+        activePixelCount.textContent = `${onCount.toLocaleString()} / ${(LCD_W * LCD_H).toLocaleString()} px ON`;
+        const { groups, rawStepCount, totalPresses, text } = buildDrawingInstructions(activeGrid);
+        renderInstructions(groups, rawStepCount, totalPresses, text);
+      }
+
+      /**
+       * Draws currentSource onto the 192x63 offscreen canvas according to fitMode,
+       * then computes the grayscale luminance buffer.
+       */
+      function computeGrayscaleBuffer() {
+        if (!currentSource) return;
+
+        offCtx.fillStyle = '#ffffff';
+        offCtx.fillRect(0, 0, LCD_W, LCD_H);
+
+        if (fitMode === 'stretch') {
+          offCtx.drawImage(currentSource, 0, 0, LCD_W, LCD_H);
+        } else {
+          const srcW = currentSource.naturalWidth || currentSource.width;
+          const srcH = currentSource.naturalHeight || currentSource.height;
+          const srcRatio = srcW / srcH;
+          const dstRatio = LCD_W / LCD_H;
+
+          let dw, dh, dx, dy;
+          if (fitMode === 'contain') {
+            if (srcRatio > dstRatio) {
+              dw = LCD_W;
+              dh = LCD_W / srcRatio;
+            } else {
+              dh = LCD_H;
+              dw = LCD_H * srcRatio;
+            }
+          } else {
+            // cover
+            if (srcRatio > dstRatio) {
+              dh = LCD_H;
+              dw = LCD_H * srcRatio;
+            } else {
+              dw = LCD_W;
+              dh = LCD_W / srcRatio;
+            }
+          }
+
+          dx = (LCD_W - dw) / 2;
+          dy = (LCD_H - dh) / 2;
+          offCtx.drawImage(currentSource, dx, dy, dw, dh);
+        }
+
+        const imgData = offCtx.getImageData(0, 0, LCD_W, LCD_H).data;
+        for (let i = 0, p = 0; i < imgData.length; i += 4, p++) {
+          const r = imgData[i];
+          const g = imgData[i + 1];
+          const b = imgData[i + 2];
+          // Standard luminance formula
+          grayBuffer[p] = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+        }
+      }
+
+      function loadSource(source, name) {
+        currentSource = source;
+        currentSourceName = name;
+        hasImage = true;
+        computeGrayscaleBuffer();
+        renderToLCD();
+        updateStatusUI();
+      }
+
+      function handleFile(file) {
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+          showToast('Please select a valid image file.');
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            loadSource(img, file.name);
+            showToast(`Loaded "${file.name}"`);
+          };
+          img.onerror = () => {
+            showToast('Could not decode this image file.');
+          };
+          img.src = e.target.result;
+        };
+        reader.onerror = () => {
+          showToast('Error reading file.');
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // Built-in procedural sample generators (no external URLs)
+      function createSampleCanvas(type) {
+        const c = document.createElement('canvas');
+        c.width = 384;
+        c.height = 126;
+        const ctx = c.getContext('2d');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        if (type === 'sine') {
+          // Subtle grid
+          ctx.strokeStyle = '#d4d4d4';
+          ctx.lineWidth = 1;
+          for (let x = 0; x < c.width; x += 24) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, c.height);
+            ctx.stroke();
+          }
+          for (let y = 0; y < c.height; y += 21) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(c.width, y);
+            ctx.stroke();
+          }
+          // Axes
+          ctx.strokeStyle = '#404040';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(0, c.height / 2);
+          ctx.lineTo(c.width, c.height / 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(c.width / 2, 0);
+          ctx.lineTo(c.width / 2, c.height);
+          ctx.stroke();
+          // Sine wave
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          for (let x = 0; x <= c.width; x++) {
+            const rad = (x / c.width) * Math.PI * 4 - Math.PI * 2;
+            const y = c.height / 2 - Math.sin(rad) * 44;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          // Label
+          ctx.fillStyle = '#000000';
+          ctx.font = 'bold 16px monospace';
+          ctx.fillText('y = sin(x)', 14, 22);
+        } else if (type === 'checker') {
+          // Horizontal grayscale gradient + geometric rings
+          const grad = ctx.createLinearGradient(0, 0, c.width, 0);
+          grad.addColorStop(0, '#000000');
+          grad.addColorStop(1, '#ffffff');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, c.width, c.height);
+
+          // Checker overlay strip
+          const size = 21;
+          for (let y = 0; y < c.height; y += size) {
+            for (let x = 0; x < c.width; x += size) {
+              if (((x / size) + (y / size)) % 2 === 0) {
+                ctx.fillStyle = 'rgba(0,0,0,0.35)';
+                ctx.fillRect(x, y, size, size);
+              }
+            }
+          }
+          // Center circle
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(c.width / 2, c.height / 2, 34, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#000000';
+          ctx.beginPath();
+          ctx.arc(c.width / 2, c.height / 2, 18, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Casio Demo card
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(8, 8, c.width - 16, c.height - 16);
+
+          ctx.fillStyle = '#000000';
+          ctx.font = 'bold 34px Arial, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('CASIO 192×63', c.width / 2, c.height / 2 - 12);
+
+          ctx.font = 'bold 16px monospace';
+          ctx.fillStyle = '#555555';
+          ctx.fillText('MONOCHROME LCD CONVERTER', c.width / 2, c.height / 2 + 24);
+        }
+
+        return c;
+      }
+
+      // Event Listeners: Upload & Drag/Drop
+      dropZone.addEventListener('click', () => fileInput.click());
+
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleFile(e.target.files[0]);
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.add('border-casioBtn', 'bg-shell');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove('border-casioBtn', 'bg-shell');
+        });
+      });
+
+      dropZone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files[0]) {
+          handleFile(dt.files[0]);
+        }
+      });
+
+      window.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          if (item.type && item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) {
+              e.preventDefault();
+              handleFile(file);
+              return;
+            }
+          }
+        }
+      });
+
+      // Event Listener: Threshold Slider (instant live re-render)
+      thresholdSlider.addEventListener('input', (e) => {
+        threshold = Number(e.target.value);
+        thresholdValue.textContent = String(threshold);
+        if (hasImage) {
+          renderToLCD();
+        }
+      });
+
+      // Event Listener: Invert Toggle
+      invertBtn.addEventListener('click', () => {
+        inverted = !inverted;
+        invertBtn.setAttribute('aria-pressed', String(inverted));
+        invertBtn.textContent = inverted ? 'Invert: ON' : 'Invert: OFF';
+
+        if (inverted) {
+          invertBtn.classList.remove('bg-white', 'text-ink', 'border-hairline', 'hover:bg-shell');
+          invertBtn.classList.add('bg-casioBtn', 'text-white', 'border-casioBtn', 'hover:bg-black');
+          invertBadge.classList.remove('hidden');
+        } else {
+          invertBtn.classList.add('bg-white', 'text-ink', 'border-hairline', 'hover:bg-shell');
+          invertBtn.classList.remove('bg-casioBtn', 'text-white', 'border-casioBtn', 'hover:bg-black');
+          invertBadge.classList.add('hidden');
+        }
+
+        if (hasImage) {
+          renderToLCD();
+        }
+      });
+
+      // Event Listeners: Fit Mode Selector
+      fitBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          fitMode = btn.dataset.fit;
+          fitBtns.forEach((b) => {
+            b.classList.remove('bg-white', 'text-ink', 'shadow-sm', 'border', 'border-hairline/70');
+            b.classList.add('text-muted', 'hover:text-ink');
+          });
+          btn.classList.add('bg-white', 'text-ink', 'shadow-sm', 'border', 'border-hairline/70');
+          btn.classList.remove('text-muted', 'hover:text-ink');
+
+          if (hasImage) {
+            computeGrayscaleBuffer();
+            renderToLCD();
+          }
+        });
+      });
+
+      // Event Listeners: Quick Test Samples
+      sampleBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.sample;
+          const labels = {
+            sine: 'Sample: Sine Wave',
+            checker: 'Sample: Gradient Grid',
+            badge: 'Sample: Casio Demo'
+          };
+          loadSource(createSampleCanvas(type), labels[type] || 'Sample');
+        });
+      });
+
+      // Clear / Reset Button
+      clearBtn.addEventListener('click', () => {
+        currentSource = null;
+        currentSourceName = '';
+        hasImage = false;
+        fileInput.value = '';
+        threshold = 128;
+        thresholdSlider.value = '128';
+        thresholdValue.textContent = '128';
+
+        if (inverted) {
+          invertBtn.click();
+        }
+
+        window.casioLCD.clear();
+        updateStatusUI();
+        renderInstructions([], 0, 0, '');
+        showToast('Display reset.');
+      });
+
+      // Copy Drawing Instructions Button
+      copyInstrBtn.addEventListener('click', () => {
+        if (!currentInstrText) return;
+        const ta = document.createElement('textarea');
+        ta.value = currentInstrText;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Drawing instructions copied!');
+        } catch (err) {
+          showToast('Could not copy instructions.');
+        }
+        document.body.removeChild(ta);
+      });
+
+      // Download 192x63 PNG
+      downloadBtn.addEventListener('click', () => {
+        try {
+          const link = document.createElement('a');
+          link.download = 'casio-lcd-192x63.png';
+          link.href = lcdCanvas.toDataURL('image/png');
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showToast('Downloaded casio-lcd-image.png');
+        } catch (err) {
+          showToast('Unable to export PNG.');
+        }
+      });
+
+      // Start with a friendly empty state and subtle guidance
+      updateStatusUI();
+    })();
+  </script>
+</body>
+</html>
